@@ -65,6 +65,47 @@ public class Status extends Activity {
         r.setOnClickListener(v->click.run());
         return r;
     }
+    private String version(){
+        try { return "v"+getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
+        catch(android.content.pm.PackageManager.NameNotFoundException e){ return ""; }
+    }
+    private void about(){
+        android.app.Dialog dialog=new android.app.Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setTitle("About Pocket Orange");
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout body=new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(20),dp(18),dp(20),dp(12));
+        scroll.addView(body);
+        LinearLayout header=row(body);
+        ImageView icon=new ImageView(this);
+        icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        header.addView(icon,dp(54),dp(54));
+        LinearLayout title=new LinearLayout(this);
+        title.setOrientation(LinearLayout.VERTICAL);
+        title.setPadding(dp(12),0,0,0);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        label(title,"Pocket Orange",21,TEXT,true);
+        label(title,"Created by HyperXcess",15,ACCENT,true);
+        label(header,version(),13,SUB,false);
+        label(body,"Turn the orange button on your KONKR Pocket Block into a key you can bind in games and emulators.",15,TEXT,false)
+            .setPadding(0,dp(14),0,dp(8));
+        label(body,"Works offline. Pocket Orange saves your settings and keeps no keystroke history.",13,SUB,false)
+            .setPadding(0,0,0,dp(16));
+        action(body,"View on GitHub","↗",()->{
+            String url="https://github.com/HyperXcess/pocket-orange";
+            try { startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))); }
+            catch(ActivityNotFoundException e){ Toast.makeText(this,url,Toast.LENGTH_LONG).show(); }
+        });
+        action(body,"Close","",dialog::dismiss);
+        dialog.setContentView(scroll);
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(BG);surface.setCornerRadius(dp(18));
+        dialog.getWindow().setBackgroundDrawable(surface);
+        dialog.show();
+        dialog.getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(28)),-2);
+    }
     private void choose(){
         new android.app.AlertDialog.Builder(this).setTitle("Output key")
             .setSingleChoiceItems(Orange.LABELS,Orange.selection(this),(dialog,which)->{
@@ -100,7 +141,11 @@ public class Status extends Activity {
         icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
         header.addView(icon,dp(48),dp(48));
         label(header,"  Pocket Orange",22,TEXT,true).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        label(header,"v2.0.0",13,SUB,false);
+        TextView aboutButton=label(header,"About",15,ACCENT,true);
+        aboutButton.setPadding(dp(16),dp(12),dp(16),dp(12));
+        aboutButton.setFocusable(true);
+        aboutButton.setBackgroundResource(android.R.drawable.list_selector_background);
+        aboutButton.setOnClickListener(v->about());
         header.setPadding(0,0,0,dp(10));
         SharedPreferences prefs=Orange.prefs(this);
         boolean on=prefs.getBoolean("enabled",true);
