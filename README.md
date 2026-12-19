@@ -8,7 +8,7 @@ Turn the orange **=** button between Start and Select into a keyboard key. Choos
 
 For example, leave the output on **Ctrl (left)**. You can use **orange + Y** to pause in ARMSX1 and **hold orange** to enable shortcuts in RetroArch. Each app remembers its own bindings. There are no profiles to switch.
 
-[Download the latest APK](https://github.com/HyperXcess/pocket-orange/releases/latest) · [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22local.pocket.orange%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FHyperXcess%2Fpocket-orange%22%2C%22author%22%3A%22HyperXcess%22%2C%22name%22%3A%22Pocket%20Orange%22%2C%22categories%22%3A%5B%22Utilities%22%5D%2C%22additionalSettings%22%3A%22%7B%5C%22about%5C%22%3A%5C%22Remap%20the%20KONKR%20Pocket%20Block%20orange%20button%20for%20compatible%20apps%2C%20games%20and%20emulators.%5C%22%7D%22%7D) · [Set up on the handheld](#set-up-on-the-handheld) · [Bind a shortcut](#bind-a-shortcut)
+[Download the latest APK](https://github.com/HyperXcess/pocket-orange/releases/latest) · [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22local.pocket.orange%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FHyperXcess%2Fpocket-orange%22%2C%22author%22%3A%22HyperXcess%22%2C%22name%22%3A%22Pocket%20Orange%22%2C%22categories%22%3A%5B%22Utilities%22%5D%2C%22additionalSettings%22%3A%22%7B%5C%22about%5C%22%3A%5C%22Remap%20the%20orange%20button%20on%20the%20KONKR%20Pocket%20Block.%5C%22%7D%22%7D) · [Set up on the handheld](#set-up-on-the-handheld) · [Bind a shortcut](#bind-a-shortcut)
 
 ### Track updates with Obtainium
 
