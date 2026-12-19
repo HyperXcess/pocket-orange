@@ -45,8 +45,26 @@ public class Status extends Activity {
             });
         }
     }
+    private final android.database.ContentObserver keyboardChanges =
+        new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
+            @Override public void onChange(boolean selfChange) {
+                if (!isFinishing() && !isDestroyed()) render();
+            }
+        };
+
     @Override protected void onResume() {
         super.onResume();
+        getContentResolver().registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD),false,keyboardChanges);
+        render();
+    }
+
+    @Override protected void onPause() {
+        getContentResolver().unregisterContentObserver(keyboardChanges);
+        super.onPause();
+    }
+
+    private void render() {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         ScrollView scroll=new ScrollView(this);
@@ -65,7 +83,7 @@ public class Status extends Activity {
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         label(title,"Pocket Orange",23,TEXT,true);
         label(title,"RetroArch hotkey  /  KONKR Pocket Block",13,SUB,false);
-        label(header,"v1.1",13,SUB,false);
+        label(header,"v1.1.1",13,SUB,false);
         String services=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean service=false;
         if(services!=null)for(String id:services.split(":"))

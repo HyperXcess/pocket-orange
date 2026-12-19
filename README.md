@@ -23,7 +23,7 @@ You need a computer for one-time setup, a USB data cable and [Android Platform T
 1. Download the APK from Releases. Enable USB debugging on the handheld, connect it to a trusted computer and accept the device prompt. With only the Pocket Block connected, run these commands from the download directory.
 
    ```sh
-   adb install -r Pocket-Orange-1.1.apk
+   adb install -r Pocket-Orange-1.1.1.apk
    adb shell pm grant local.pocket.orange android.permission.WRITE_SECURE_SETTINGS
    ```
 
