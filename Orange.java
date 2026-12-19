@@ -1,59 +1,109 @@
 package local.pocket.orange;
+
 import android.accessibilityservice.AccessibilityService;
-import android.view.KeyEvent;
-import android.view.accessibility.AccessibilityEvent;
-import android.os.Handler;
-import android.os.Looper;
+import android.app.KeyguardManager;
+import android.content.*;
+import android.os.*;
 import android.provider.Settings;
+import android.view.*;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.inputmethod.InputMethodManager;
+
 public class Orange extends AccessibilityService {
- private final Handler handler=new Handler(Looper.getMainLooper());
- private boolean retro,held,active;
- private long start;
- private final Runnable connect=new Runnable(){
-  public void run(){
-   if(!held||active)return;
-   active=Keys.ctrl(start,true);
-   if(!active)handler.postDelayed(this,10);
-  }
- };
- private final Runnable timeout=()->release();
- @Override public void onServiceConnected(){switchKeyboard(false);}
- @Override public void onAccessibilityEvent(AccessibilityEvent e){
-  if(e.getPackageName()==null)return;
-  String pkg=e.getPackageName().toString();
-  if(pkg.equals(getPackageName())||pkg.equals("com.google.android.inputmethod.latin"))return;
-  retro=pkg.equals("com.retroarch.aarch64");
-  if(!retro&&held)release();
- }
- @Override public void onInterrupt(){release();}
- @Override public void onDestroy(){release();super.onDestroy();}
- private void release(){
-  handler.removeCallbacks(connect);
-  handler.removeCallbacks(timeout);
-  held=false;
-  if(active)Keys.ctrl(start,false);
-  active=false;
-  switchKeyboard(false);
- }
- @Override public boolean onKeyEvent(KeyEvent e){
-  if(!retro||e.getScanCode()!=753||e.getDevice()==null||!"odm:gpio_keys".equals(e.getDevice().getName()))return false;
-  if(e.getAction()==0 && e.getRepeatCount()==0&&!held){
-   start=e.getDownTime();
-   held=true;
-   switchKeyboard(true);
-   handler.post(connect);
-   handler.postDelayed(timeout,60000);
-  }else if(e.getAction()==1)release();
-  return true;
- }
- private void switchKeyboard(boolean enter) {
-  final String pocket="local.pocket.orange/.Keys";
-  final String gboard="com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME";
-  String setting=android.provider.Settings.Secure.DEFAULT_INPUT_METHOD;
-  if(checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")!=0)return;
-  String selected=android.provider.Settings.Secure.getString(getContentResolver(),setting);
-  if((enter?gboard:pocket).equals(selected)){
-   android.provider.Settings.Secure.putString(getContentResolver(),setting,enter?pocket:gboard);
-  }
- }
+    static final String POCKET="local.pocket.orange/.Keys";
+    static final String GBOARD="com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME";
+    static final String IME=Settings.Secure.DEFAULT_INPUT_METHOD;
+    static final int DEFAULT=KeyEvent.KEYCODE_CTRL_LEFT;
+    static final int[] CODES={DEFAULT,KeyEvent.KEYCODE_CTRL_RIGHT,KeyEvent.KEYCODE_SHIFT_RIGHT,
+        KeyEvent.KEYCODE_F1,KeyEvent.KEYCODE_F2,KeyEvent.KEYCODE_F3,KeyEvent.KEYCODE_F4,
+        KeyEvent.KEYCODE_F5,KeyEvent.KEYCODE_F6,KeyEvent.KEYCODE_F7,KeyEvent.KEYCODE_F8,
+        KeyEvent.KEYCODE_F9,KeyEvent.KEYCODE_F10,KeyEvent.KEYCODE_F11,KeyEvent.KEYCODE_F12};
+    static final String[] LABELS={"Ctrl (left)","Ctrl (right)","Shift (right)",
+        "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"};
+    static SharedPreferences prefs(Context c){return c.getSharedPreferences("button",MODE_PRIVATE);}
+    static int selection(Context c){
+        int code=prefs(c).getInt("output",DEFAULT);
+        for(int i=0;i<CODES.length;i++)if(CODES[i]==code)return i;
+        return 0;
+    }
+    static String keyboard(Context c){return Settings.Secure.getString(c.getContentResolver(),IME);}
+    static boolean enabledIme(Context c){
+        return c.getSystemService(InputMethodManager.class).getEnabledInputMethodList()
+            .stream().anyMatch(i->POCKET.equals(i.getId()));
+    }
+    private final Handler h=new Handler(Looper.getMainLooper());
+    private boolean pending,held,active;
+    private long start,delivered;
+    private int code,device;
+    private String foreground="";
+    private final Runnable finish=this::release;
+    private final Runnable connect=new Runnable(){
+        public void run(){
+            if(!pending||active)return;
+            if(getSystemService(KeyguardManager.class).isKeyguardLocked()){release();return;}
+            if(POCKET.equals(keyboard(Orange.this))&&Keys.send(start,code,device,true)){
+                active=true;
+                delivered=SystemClock.uptimeMillis();
+                h.removeCallbacks(finish);
+                h.postDelayed(finish,held?60000:55);
+            }else h.postDelayed(this,12);
+        }
+    };
+    @Override public void onServiceConnected(){restore();}
+    @Override public void onAccessibilityEvent(AccessibilityEvent event){
+        if(event.getPackageName()==null)return;
+        String pkg=event.getPackageName().toString();
+        if(pkg.equals("com.google.android.inputmethod.latin"))return;
+        if(pkg.equals(getPackageName())&&!Status.class.getName().contentEquals(
+                String.valueOf(event.getClassName())))return;
+        if(!pkg.equals(foreground)&&pending)release();
+        foreground=pkg;
+    }
+    @Override public void onInterrupt(){release();}
+    @Override public void onDestroy(){release();super.onDestroy();}
+    private boolean switchIme(String id){
+        try{return getSoftKeyboardController().switchToInputMethod(id);}
+        catch(IllegalStateException | SecurityException unavailable){return false;}
+    }
+    private void restore(){
+        if(POCKET.equals(keyboard(this)))
+            switchIme(GBOARD);
+    }
+    private void release(){
+        h.removeCallbacks(connect);
+        h.removeCallbacks(finish);
+        if(active)Keys.send(start,code,device,false);
+        if(pending)restore();
+        pending=held=active=false;
+    }
+    @Override public boolean onKeyEvent(KeyEvent e){
+        if(e.getScanCode()!=753||e.getDevice()==null||!"odm:gpio_keys".equals(e.getDevice().getName()))
+            return false;
+        if(e.getAction()==KeyEvent.ACTION_UP){
+            if(!pending)return false;
+            held=false;
+            // Finish a quick tap even when Android is still starting the IME.
+            if(e.isCanceled())release();
+            else if(active){
+                h.removeCallbacks(finish);
+                h.postDelayed(finish,Math.max(0,55-(SystemClock.uptimeMillis()-delivered)));
+            }
+            return true;
+        }
+        if(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0)return pending;
+        if(!prefs(this).getBoolean("enabled",true)||
+                getSystemService(KeyguardManager.class).isKeyguardLocked())return false;
+        if(pending)release();
+        if(!GBOARD.equals(keyboard(this))||!enabledIme(this))return false;
+        start=e.getDownTime();
+        code=CODES[selection(this)];
+        // RetroArch routes keys from a registered gamepad away from the keyboard.
+        // ARMSX requires both parts of a shortcut to share a device ID.
+        device=foreground.startsWith("com.retroarch")?-1:Keys.controller();
+        if(!switchIme(POCKET))return false;
+        held=pending=true;
+        h.postDelayed(finish,900);
+        h.post(connect);
+        return true;
+    }
 }

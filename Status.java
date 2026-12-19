@@ -41,67 +41,98 @@ public class Status extends Activity {
             r.setOnFocusChangeListener((v,f)->bg.setStroke(dp(2),f?ACCENT:PANEL));
             r.setOnClickListener(v->{
                 try { startActivity(intent); }
-                catch(ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                catch(ActivityNotFoundException | SecurityException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
             });
         }
     }
-    private final android.database.ContentObserver keyboardChanges =
-        new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
-            @Override public void onChange(boolean selfChange) {
-                if (!isFinishing() && !isDestroyed()) render();
+    private TextView result;
+    private int presses;
+    private boolean expanded;
+
+    private String last="Press the orange button";
+    private long pressedAt;
+
+    private LinearLayout action(LinearLayout root,String name,String value,Runnable click){
+        LinearLayout r=row(root);
+        r.setPadding(dp(14),dp(11),dp(14),dp(11));
+        GradientDrawable bg=new GradientDrawable();
+        bg.setColor(PANEL);bg.setCornerRadius(dp(10));r.setBackground(bg);
+        ((LinearLayout.LayoutParams)r.getLayoutParams()).bottomMargin=dp(6);
+        label(r,name,16,TEXT,true).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        label(r,value,15,ACCENT,true);
+        r.setFocusable(true);
+        r.setOnFocusChangeListener((v,f)->bg.setStroke(dp(2),f?ACCENT:PANEL));
+        r.setOnClickListener(v->click.run());
+        return r;
+    }
+    private void choose(){
+        new android.app.AlertDialog.Builder(this).setTitle("Output key")
+            .setSingleChoiceItems(Orange.LABELS,Orange.selection(this),(dialog,which)->{
+                Orange.prefs(this).edit().putInt("output",Orange.CODES[which]).apply();
+                dialog.dismiss();resetTest();render();
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void resetTest(){last="Press the orange button";presses=0;pressedAt=0;}
+    @Override public boolean dispatchKeyEvent(KeyEvent e){
+        int i=Orange.selection(this);
+        if(result!=null&&e.getKeyCode()==Orange.CODES[i]&&Orange.prefs(this).getBoolean("enabled",true)){
+            if(e.getAction()==KeyEvent.ACTION_DOWN){
+                pressedAt=e.getEventTime();
+                last=Orange.LABELS[i]+"   •   Down";
+            }else if(e.getAction()==KeyEvent.ACTION_UP&&pressedAt>0){
+                last=Orange.LABELS[i]+"   •   Released   ·   "+(e.getEventTime()-pressedAt)+" ms   ·   #"+(++presses);
+                pressedAt=0;
             }
-        };
-
-    @Override protected void onResume() {
-        super.onResume();
-        getContentResolver().registerContentObserver(
-            Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD),false,keyboardChanges);
-        render();
+            result.setText(last);result.setTextColor(OK);
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
-
-    @Override protected void onPause() {
-        getContentResolver().unregisterContentObserver(keyboardChanges);
-        super.onPause();
-    }
-
-    private void render() {
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        ScrollView scroll=new ScrollView(this);
-        scroll.setBackgroundColor(BG);
+    @Override protected void onResume(){super.onResume();render();}
+    private void render(){
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(22),dp(12),dp(22),dp(14));
-        scroll.addView(root);
+        root.setPadding(dp(20),dp(10),dp(20),dp(14));scroll.addView(root);
         LinearLayout header=row(root);
         ImageView icon=new ImageView(this);
         icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
-        header.addView(icon,dp(52),dp(52));
-        LinearLayout title=new LinearLayout(this);
-        title.setOrientation(LinearLayout.VERTICAL);
-        title.setPadding(dp(12),0,0,0);
-        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        label(title,"Pocket Orange",23,TEXT,true);
-        label(title,"RetroArch hotkey  /  KONKR Pocket Block",13,SUB,false);
-        label(header,"v1.1.2",13,SUB,false);
-        String services=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        header.addView(icon,dp(48),dp(48));
+        label(header,"  Pocket Orange",22,TEXT,true).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        label(header,"v2.0.0",13,SUB,false);
+        header.setPadding(0,0,0,dp(10));
+        SharedPreferences prefs=Orange.prefs(this);
+        boolean on=prefs.getBoolean("enabled",true);
+        action(root,"System-wide remapping",on?"●   On":"○   Off",()->{
+            prefs.edit().putBoolean("enabled",!on).apply();resetTest();render();
+        });
+        action(root,"Output key",Orange.LABELS[Orange.selection(this)]+"    ›",this::choose);
+        label(root,"BUTTON TEST",11,SUB,true).setPadding(dp(4),dp(5),0,0);
+        result=label(root,on?last:"Remapping is off",17,presses>0?OK:TEXT,true);
+        result.setPadding(dp(4),dp(3),0,dp(11));
+        String list=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean service=false;
-        if(services!=null)for(String id:services.split(":"))
-            if(new ComponentName(this,Orange.class).equals(ComponentName.unflattenFromString(id))) service=true;
-        boolean ime=getSystemService(InputMethodManager.class).getEnabledInputMethodList().stream()
-            .anyMatch(i->getPackageName().equals(i.getPackageName()));
-        String keyboard=Settings.Secure.getString(getContentResolver(),Settings.Secure.DEFAULT_INPUT_METHOD);
-        boolean gboard=keyboard!=null&&keyboard.startsWith("com.google.android.inputmethod.latin/");
-        boolean grant=checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")==0;
-        boolean ready=service&&ime&&grant&&gboard;
-        label(root,ready?"Android setup complete":"Check Android settings",16,ready?OK:ACCENT,true)
-            .setPadding(0,dp(12),0,dp(8));
-        check(root,"Accessibility",service,"Enabled","Enable",new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        check(root,"Pocket Orange keyboard",ime,"Enabled","Enable",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-        check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-        check(root,"Secure settings access",grant,"Granted","ADB grant required",null);
-        label(root,grant?"Set Hotkey Enable to Ctrl in RetroArch. Hold orange briefly, then press a shortcut button.":"See the GitHub setup guide for the one-time ADB command.",14,SUB,false)
-            .setPadding(0,dp(6),0,0);
+        if(list!=null)for(String id:list.split(":"))
+            if(new ComponentName(this,Orange.class).equals(ComponentName.unflattenFromString(id)))service=true;
+        boolean ime=Orange.enabledIme(this);
+        boolean gboard=Orange.GBOARD.equals(Orange.keyboard(this));
+
+        boolean ready=service&&ime&&gboard;
+        if(!ready){expanded=true;}
+        if(!ready)label(root,"Finish setup below",16,ACCENT,true).setPadding(0,0,0,dp(8));
+        else action(root,"Android setup","Ready"+(expanded?"    −":"    +"),()->{
+            expanded=!expanded;render();
+        });
+        if(expanded||!ready){
+            check(root,"Accessibility",service,"Enabled","Enable",new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            check(root,"Pocket Orange keyboard",ime,"Enabled","Enable",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+            check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+            check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
+            label(root,"Enable both services above. Keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
+        }
+        label(root,"To bind a combo, hold orange first, then press the second button. Changing the key affects all apps.",14,SUB,false)
+            .setPadding(dp(4),dp(2),0,0);
         setContentView(scroll);
     }
 }
