@@ -17,9 +17,10 @@ public class Orange extends AccessibilityService {
     static final int[] CODES={DEFAULT,KeyEvent.KEYCODE_CTRL_RIGHT,KeyEvent.KEYCODE_SHIFT_RIGHT,
         KeyEvent.KEYCODE_F1,KeyEvent.KEYCODE_F2,KeyEvent.KEYCODE_F3,KeyEvent.KEYCODE_F4,
         KeyEvent.KEYCODE_F5,KeyEvent.KEYCODE_F6,KeyEvent.KEYCODE_F7,KeyEvent.KEYCODE_F8,
-        KeyEvent.KEYCODE_F9,KeyEvent.KEYCODE_F10,KeyEvent.KEYCODE_F11,KeyEvent.KEYCODE_F12};
+        KeyEvent.KEYCODE_F9,KeyEvent.KEYCODE_F10,KeyEvent.KEYCODE_F11,KeyEvent.KEYCODE_F12,
+        KeyEvent.KEYCODE_C,KeyEvent.KEYCODE_BUTTON_C,KeyEvent.KEYCODE_BUTTON_THUMBL};
     static final String[] LABELS={"Ctrl (left)","Ctrl (right)","Shift (right)",
-        "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"};
+        "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","C (keyboard)","C (gamepad)","L3 (gamepad)"};
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("button",MODE_PRIVATE);}
     static boolean smart(Context c){return prefs(c).getBoolean("smart",false);}
     static java.util.Set<String> apps(Context c){
@@ -37,7 +38,7 @@ public class Orange extends AccessibilityService {
             .stream().anyMatch(i->POCKET.equals(i.getId()));
     }
     private final Handler h=new Handler(Looper.getMainLooper());
-    private boolean pending,held,active,homeDown;
+    private boolean pending,held,active;
     private long start,delivered;
     private int code,device;
     private String foreground="";
@@ -64,7 +65,7 @@ public class Orange extends AccessibilityService {
         if(!pkg.equals(foreground)&&pending)release();
         foreground=pkg;
     }
-    @Override public void onInterrupt(){release();}
+    @Override public void onInterrupt(){release();for(Press b:buttons)b.clear();}
     @Override public void onDestroy(){release();super.onDestroy();}
     private boolean switchIme(String id){
         try{return getSoftKeyboardController().switchToInputMethod(id);}
@@ -79,44 +80,101 @@ public class Orange extends AccessibilityService {
         h.removeCallbacks(finish);
         if(active)Keys.send(start,code,device,false);
         if(pending)restore();
-        pending=held=active=false;
+        pending=held=active=false;owner=null;
     }
-    @Override public boolean onKeyEvent(KeyEvent e){
-        if(e.getScanCode()!=753||e.getDevice()==null||!"odm:gpio_keys".equals(e.getDevice().getName()))
-            return false;
-        if(e.getAction()==KeyEvent.ACTION_UP){
-            if(homeDown){homeDown=false;return true;}
-            if(!pending)return false;
-            held=false;
-            // Finish a quick tap even when Android is still starting the IME.
-            if(e.isCanceled())release();
-            else if(active){
-                h.removeCallbacks(finish);
-                h.postDelayed(finish,Math.max(0,55-(SystemClock.uptimeMillis()-delivered)));
+    private boolean available(){
+        return prefs(this).getBoolean("enabled",true)&&
+            !getSystemService(KeyguardManager.class).isKeyguardLocked();
+    }
+    static final String[] NAMES={"Orange outside hotkey apps","1  ·  Mode","2  ·  Side","Gray bar  ·  AYANEO"};
+    static final String[] ACTIONS={"Home","Recent Apps","Back","Notifications","Quick Settings","Disabled"};
+    static final int[] GLOBALS={GLOBAL_ACTION_HOME,GLOBAL_ACTION_RECENTS,GLOBAL_ACTION_BACK,
+        GLOBAL_ACTION_NOTIFICATIONS,GLOBAL_ACTION_QUICK_SETTINGS,0};
+    static final int ORIGINAL=-1, ACTION_PAIR=0;
+    static int mapping(Context c,int id){return prefs(c).getInt("map"+id,ORIGINAL);}
+    static int action(Context c,int id,boolean hold){
+        return prefs(c).getInt((hold?"hold":"tap")+id,id==2?2:hold?1:0);
+    }
+    static String summary(Context c,int id){
+        int m=mapping(c,id);
+        if(m==ORIGINAL)return id==0?"Home":"Original";
+        if(m==ACTION_PAIR){
+            int a=action(c,id,false),b=action(c,id,true);
+            return ACTIONS[a]+(a==b?"":" / "+ACTIONS[b]);
+        }
+        for(int i=0;i<CODES.length;i++)if(CODES[i]==m)return LABELS[i];
+        return "Unknown";
+    }
+    // Decide on key-down. A release can never be routed to a second app.
+    private final class Press {
+        final int id;
+        long down=-1;
+        String origin;
+        int kind;
+        Press(int id){this.id=id;}
+        void clear(){down=-1;origin=null;}
+        boolean handle(KeyEvent e){
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
+                clear();
+                if(!available())return false;
+                kind=id==0&&!useHome(Orange.this,foreground)?CODES[selection(Orange.this)]:mapping(Orange.this,id);
+                if(id!=0&&kind==ORIGINAL)return false;
+                down=e.getEventTime();
+                origin=foreground;
+                if(kind==ORIGINAL)performGlobalAction(GLOBAL_ACTION_HOME);
+                else if(kind>0)beginKey(this,e,kind);
+                return true;
+            }
+            if(down<0)return false;
+            if(e.getAction()==KeyEvent.ACTION_UP){
+                long duration=e.getEventTime()-down;
+                boolean sameApp=origin.equals(foreground);
+                clear();
+                if(kind>0&&owner==this)endKey(e);
+                if(kind==ACTION_PAIR&&!e.isCanceled()&&sameApp&&duration>=0&&duration<60000
+                        &&available()&&mapping(Orange.this,id)==kind){
+                    int command=GLOBALS[action(Orange.this,id,duration>=600)];
+                    if(command!=0){
+                        if(pending)release();
+                        performGlobalAction(command);
+                    }
+                }
             }
             return true;
         }
-        if(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0)return pending||homeDown;
-        homeDown=false;
-        if(!prefs(this).getBoolean("enabled",true)||
-                getSystemService(KeyguardManager.class).isKeyguardLocked())return false;
-        if(pending)release();
-        // Decide once per physical press, even if Home immediately changes windows.
-        if(useHome(this,foreground)){
-            homeDown=true;
-            performGlobalAction(GLOBAL_ACTION_HOME);
-            return true;
+    }
+    private final Press[] buttons={new Press(0),new Press(1),new Press(2),new Press(3)};
+    private Press owner;
+    @Override public boolean onKeyEvent(KeyEvent e){
+        int scan=e.getScanCode();
+        if(scan!=316&&scan!=752&&scan!=753&&scan!=754)return false;
+        InputDevice source=e.getDevice();
+        if(source==null)return false;
+        if(scan==316)return "AYANEO Controller".equals(source.getName())&&buttons[1].handle(e);
+        if(!"odm:gpio_keys".equals(source.getName()))return false;
+        return buttons[scan==753?0:scan==752?2:3].handle(e);
+    }
+    private void endKey(KeyEvent e){
+        if(!pending)return;
+        held=false;
+        if(e.isCanceled())release();
+        else if(active){
+            h.removeCallbacks(finish);
+            h.postDelayed(finish,Math.max(0,55-(SystemClock.uptimeMillis()-delivered)));
         }
-        if(!GBOARD.equals(keyboard(this))||!enabledIme(this))return false;
+    }
+    private void beginKey(Press button,KeyEvent e,int output){
+        // One keyboard connection. Do not interrupt a held modifier with another output.
+        if(pending&&held&&owner!=button)return;
+        if(pending)release();
+        if(!GBOARD.equals(keyboard(this))||!enabledIme(this))return;
         start=e.getDownTime();
-        code=CODES[selection(this)];
-        // RetroArch routes keys from a registered gamepad away from the keyboard.
-        // ARMSX requires both parts of a shortcut to share a device ID.
-        device=foreground.startsWith("com.retroarch")?-1:Keys.controller();
-        if(!switchIme(POCKET))return false;
+        code=output;
+        device=!Keys.gamepad(code)&&foreground.startsWith("com.retroarch")?-1:Keys.controller();
+        if(!switchIme(POCKET))return;
+        owner=button;
         held=pending=true;
         h.postDelayed(finish,900);
         h.post(connect);
-        return true;
     }
 }

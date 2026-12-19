@@ -15,19 +15,20 @@ final class Dashboard extends FrameLayout {
     private final Typeface medium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     private final Typeface bold=Typeface.create("sans-serif",Typeface.BOLD);
     private final Drawable logo,handheld;
-    private final Tile about,remap,output,apps,setup;
+    private final Tile buttons,about,remap,output,apps,setup;
     private float scale,left,top;
     private boolean on,ready,held,homeHere;
     private String key,feedback;
     private final View test;
     private final RadialGradient glow=new RadialGradient(263,463,114,0xbfff8b1f,0x00ff811b,Shader.TileMode.CLAMP);
 
-    Dashboard(Context c,Runnable info,Runnable toggle,Runnable choose,Runnable picker,Runnable settings){
+    Dashboard(Context c,Runnable info,Runnable edit,Runnable toggle,Runnable choose,Runnable picker,Runnable settings){
         super(c);
         setWillNotDraw(false);
         setBackgroundColor(0xff181725);
         logo=c.getApplicationInfo().loadIcon(c.getPackageManager());
         handheld=c.getDrawable(R.drawable.handheld);
+        buttons=new Tile("Buttons",0,0,0,edit);
         about=new Tile("About",0,0,0,info);
         remap=new Tile("Remapping",R.drawable.tile_swap,ORANGE,0xff52362f,toggle);
         output=new Tile("Output key",R.drawable.tile_keyboard,LILAC,0xff423361,choose);
@@ -37,10 +38,10 @@ final class Dashboard extends FrameLayout {
         test.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         test.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(test);
-        Tile[] order={about,remap,output,apps,setup};
+        Tile[] order={buttons,about,remap,output,apps,setup};
         for(int i=0;i<order.length;i++){
-            order[i].setNextFocusUpId(order[(i+4)%5].getId());
-            order[i].setNextFocusDownId(order[(i+1)%5].getId());
+            order[i].setNextFocusUpId(order[(i+5)%6].getId());
+            order[i].setNextFocusDownId(order[(i+1)%6].getId());
         }
         output.setFocusedByDefault(true);
     }
@@ -59,7 +60,7 @@ final class Dashboard extends FrameLayout {
     }
     private String hint(){
         if(!on)return "Remapping is off";
-        if(homeHere)return "Orange goes Home here";
+        if(homeHere)return Orange.summary(getContext(),0);
         if(!ready)return "Complete Android setup";
         if(held)return key+" held";
         return feedback==null?"Press the orange button":feedback;
@@ -74,6 +75,7 @@ final class Dashboard extends FrameLayout {
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
         scale=Math.min(getWidth()/960f,getHeight()/680f);
         left=(getWidth()-960*scale)/2;top=(getHeight()-680*scale)/2;
+        place(buttons,620,6,152,70);
         place(about,780,6,152,70);
         place(test,36,90,454,516);
         place(remap,502,82,430,132);
@@ -111,8 +113,10 @@ final class Dashboard extends FrameLayout {
         text(c,"Pocket Orange",106,55,37,WHITE,true);
         handheld.setBounds(36,90,490,606);handheld.draw(c);
         text(c,"Button test",128,153,32,WHITE,true);
-        text(c,hint(),69,194,23,0xffe4dcff,false);
-        String state=!on?"Off":homeHere?"Home":!ready?"Setup":held?"Held":feedback==null?"Idle":"Released";
+        String note=hint();
+        p.setTypeface(medium);p.setTextSize(23);
+        text(c,note,69,194,23*Math.min(1f,396f/Math.max(1f,p.measureText(note))),0xffe4dcff,false);
+        String state=!on?"Off":homeHere?"Action":!ready?"Setup":held?"Held":feedback==null?"Idle":"Released";
         int tint=held||!ready?ORANGE:feedback==null?LILAC:GREEN;
         int w=state.length()>6?136:104;
         box(c,460-w,124,w,36,18,0xff2c254a);
@@ -164,6 +168,10 @@ final class Dashboard extends FrameLayout {
             c.translate(8,8);
             if(small){
                 box(c,0,0,136,54,27,0xff302d44);
+                if(this==buttons){
+                    text(c,"Buttons",30,34,21,WHITE,false);
+                    c.restore();return;
+                }
                 c.drawCircle(29,27,11,line(0xffd2c5f9,2.5f));
                 c.drawLine(29,26,29,33,p);dot(c,29,21,1.6f,0xffd2c5f9);
                 text(c,"About",52,34,21,WHITE,false);
