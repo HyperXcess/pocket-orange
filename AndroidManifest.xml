@@ -1,5 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pocket.orange" android:versionCode="9" android:versionName="3.0.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pocket.orange" android:versionCode="10" android:versionName="3.1.0">
 <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34"/>
+<queries>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+</queries>
 <application android:icon="@mipmap/ic_launcher" android:label="Pocket Orange" android:allowBackup="false">
 <activity android:screenOrientation="sensorLandscape" android:name=".Status" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

@@ -21,6 +21,11 @@ public class Orange extends AccessibilityService {
     static final String[] LABELS={"Ctrl (left)","Ctrl (right)","Shift (right)",
         "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"};
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("button",MODE_PRIVATE);}
+    static boolean smart(Context c){return prefs(c).getBoolean("smart",false);}
+    static java.util.Set<String> apps(Context c){
+        return prefs(c).getStringSet("apps",java.util.Collections.emptySet());
+    }
+    static boolean useHome(Context c,String pkg){return smart(c)&&!apps(c).contains(pkg);}
     static int selection(Context c){
         int code=prefs(c).getInt("output",DEFAULT);
         for(int i=0;i<CODES.length;i++)if(CODES[i]==code)return i;
@@ -32,7 +37,7 @@ public class Orange extends AccessibilityService {
             .stream().anyMatch(i->POCKET.equals(i.getId()));
     }
     private final Handler h=new Handler(Looper.getMainLooper());
-    private boolean pending,held,active;
+    private boolean pending,held,active,homeDown;
     private long start,delivered;
     private int code,device;
     private String foreground="";
@@ -80,6 +85,7 @@ public class Orange extends AccessibilityService {
         if(e.getScanCode()!=753||e.getDevice()==null||!"odm:gpio_keys".equals(e.getDevice().getName()))
             return false;
         if(e.getAction()==KeyEvent.ACTION_UP){
+            if(homeDown){homeDown=false;return true;}
             if(!pending)return false;
             held=false;
             // Finish a quick tap even when Android is still starting the IME.
@@ -90,10 +96,17 @@ public class Orange extends AccessibilityService {
             }
             return true;
         }
-        if(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0)return pending;
+        if(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0)return pending||homeDown;
+        homeDown=false;
         if(!prefs(this).getBoolean("enabled",true)||
                 getSystemService(KeyguardManager.class).isKeyguardLocked())return false;
         if(pending)release();
+        // Decide once per physical press, even if Home immediately changes windows.
+        if(useHome(this,foreground)){
+            homeDown=true;
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            return true;
+        }
         if(!GBOARD.equals(keyboard(this))||!enabledIme(this))return false;
         start=e.getDownTime();
         code=CODES[selection(this)];

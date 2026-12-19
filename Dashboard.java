@@ -15,14 +15,14 @@ final class Dashboard extends FrameLayout {
     private final Typeface medium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     private final Typeface bold=Typeface.create("sans-serif",Typeface.BOLD);
     private final Drawable logo,handheld;
-    private final Tile about,remap,output,setup;
+    private final Tile about,remap,output,apps,setup;
     private float scale,left,top;
-    private boolean on,ready,held;
+    private boolean on,ready,held,homeHere;
     private String key,feedback;
     private final View test;
     private final RadialGradient glow=new RadialGradient(263,463,114,0xbfff8b1f,0x00ff811b,Shader.TileMode.CLAMP);
 
-    Dashboard(Context c,Runnable info,Runnable toggle,Runnable choose,Runnable settings){
+    Dashboard(Context c,Runnable info,Runnable toggle,Runnable choose,Runnable picker,Runnable settings){
         super(c);
         setWillNotDraw(false);
         setBackgroundColor(0xff181725);
@@ -31,22 +31,27 @@ final class Dashboard extends FrameLayout {
         about=new Tile("About",0,0,0,info);
         remap=new Tile("Remapping",R.drawable.tile_swap,ORANGE,0xff52362f,toggle);
         output=new Tile("Output key",R.drawable.tile_keyboard,LILAC,0xff423361,choose);
+        apps=new Tile("Hotkey apps",R.drawable.tile_apps,0xff89ccff,0xff243e58,picker);
         setup=new Tile("Android setup",R.drawable.tile_setup,GREEN,0xff1e4646,settings);
         test=new View(c);
         test.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         test.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(test);
-        Tile[] order={about,remap,output,setup};
+        Tile[] order={about,remap,output,apps,setup};
         for(int i=0;i<order.length;i++){
-            order[i].setNextFocusUpId(order[(i+3)%4].getId());
-            order[i].setNextFocusDownId(order[(i+1)%4].getId());
+            order[i].setNextFocusUpId(order[(i+4)%5].getId());
+            order[i].setNextFocusDownId(order[(i+1)%5].getId());
         }
         output.setFocusedByDefault(true);
     }
 
     void refresh(boolean enabled,boolean configured,String selection,String message,boolean down){
         on=enabled;ready=configured;key=selection;feedback=message;held=down;
-        remap.update(on?"System-wide":"Off");
+        Context c=getContext();
+        homeHere=Orange.useHome(c,c.getPackageName());
+        int count=Orange.apps(c).size();
+        remap.update(!on?"Off":Orange.smart(c)?count==0?"Home only":"Smart Mode":"System-wide");
+        apps.update(!Orange.smart(c)?"All apps":count==0?"None":count+(count==1?" app":" apps"));
         output.update(key);
         setup.update(ready?"Ready":"Finish setup");
         test.setContentDescription("Button test. "+hint());
@@ -54,6 +59,7 @@ final class Dashboard extends FrameLayout {
     }
     private String hint(){
         if(!on)return "Remapping is off";
+        if(homeHere)return "Orange goes Home here";
         if(!ready)return "Complete Android setup";
         if(held)return key+" held";
         return feedback==null?"Press the orange button":feedback;
@@ -70,9 +76,10 @@ final class Dashboard extends FrameLayout {
         left=(getWidth()-960*scale)/2;top=(getHeight()-680*scale)/2;
         place(about,780,6,152,70);
         place(test,36,90,454,516);
-        place(remap,502,82,430,176);
-        place(output,502,260,430,176);
-        place(setup,502,438,430,176);
+        place(remap,502,82,430,132);
+        place(output,502,216,430,132);
+        place(apps,502,350,430,132);
+        place(setup,502,484,430,130);
     }
     private Paint paint(int color){
         p.setShader(null);p.setStyle(Paint.Style.FILL);p.setColor(color);
@@ -105,7 +112,7 @@ final class Dashboard extends FrameLayout {
         handheld.setBounds(36,90,490,606);handheld.draw(c);
         text(c,"Button test",128,153,32,WHITE,true);
         text(c,hint(),69,194,23,0xffe4dcff,false);
-        String state=!on?"Off":!ready?"Setup":held?"Held":feedback==null?"Idle":"Released";
+        String state=!on?"Off":homeHere?"Home":!ready?"Setup":held?"Held":feedback==null?"Idle":"Released";
         int tint=held||!ready?ORANGE:feedback==null?LILAC:GREEN;
         int w=state.length()>6?136:104;
         box(c,460-w,124,w,36,18,0xff2c254a);
@@ -128,7 +135,7 @@ final class Dashboard extends FrameLayout {
         final Drawable icon;
         final int accent,background;
         String value="";
-        final LinearGradient panel=new LinearGradient(0,0,414,160,0xff2b293e,0xff212133,Shader.TileMode.CLAMP);
+        final LinearGradient panel=new LinearGradient(0,0,414,116,0xff2b293e,0xff212133,Shader.TileMode.CLAMP);
         Tile(String title,int resource,int color,int fill,Runnable click){
             super(Dashboard.this.getContext());
             label=title;accent=color;background=fill;
@@ -149,10 +156,10 @@ final class Dashboard extends FrameLayout {
         @Override protected void onDraw(Canvas c){
             c.save();
             boolean small=icon==null;
-            c.scale(getWidth()/(small?152f:430f),getHeight()/(small?70f:176f));
+            c.scale(getWidth()/(small?152f:430f),getHeight()/(small?70f:132f));
             if(isFocused()||isPressed()){
                 float r=small?31:34;
-                c.drawRoundRect(2,2,small?150:428,small?68:174,r,r,line(0xffff9e55,3));
+                c.drawRoundRect(2,2,small?150:428,small?68:130,r,r,line(0xffff9e55,3));
             }
             c.translate(8,8);
             if(small){
@@ -162,8 +169,9 @@ final class Dashboard extends FrameLayout {
                 text(c,"About",52,34,21,WHITE,false);
             }else{
                 paint(WHITE).setShader(panel);
-                c.drawRoundRect(0,0,414,160,28,28,p);
-                c.drawRoundRect(0,0,414,160,28,28,line(0xff403e54,1.5f));
+                c.drawRoundRect(0,0,414,116,28,28,p);
+                c.drawRoundRect(0,0,414,116,28,28,line(0xff403e54,1.5f));
+                c.translate(0,-22);
                 box(c,24,42,76,76,23,background);
                 icon.setBounds(38,56,86,104);icon.draw(c);
                 text(c,label,120,74,26,WHITE,true);

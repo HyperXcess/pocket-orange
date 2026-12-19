@@ -14,9 +14,17 @@ With Obtainium installed, tap **Add to Obtainium** above to preview an import wi
 
 Tap a control or use the D-pad to move the orange outline. Press A to select and B to go back. **Remapping** turns the output on or off. **Output key** changes the key across apps. **Android setup** opens the setup checks. **About** shows the installed version and the GitHub link.
 
-### Does the button go back to Home when I leave a game?
+## Smart Mode
 
-No. Setup removes the original AYANEO Home action. Pocket Orange sends the same key in your frontend and your games. It switches keyboards when you press orange and returns to Gboard when you release it. Closing RetroArch does not restore the original Home action. To restore it, turn off remapping and set **Short Press =** back to **Return to Home Screen** in AYANEO Custom Keys.
+Want a hotkey in games and Home in your frontend? Open **Hotkey apps**, check your emulators or games and press **Save**. Checking an app turns on **Smart Mode**. Leave your frontend unchecked.
+
+* **Selected apps** get your output key, including in menus. Hold orange to use a combination.
+* **Everywhere else** orange requests Android Home without switching keyboards. This opens your default launcher. If you are already there, you may see no change. This does not emulate a vendor-specific AYANEO shortcut.
+* **Home only** is available with **Clear → Save**. To use the hotkey everywhere again, turn **Smart Mode** off and save. Switching it off keeps your list. Fresh installs and upgrades from 3.0 start with the hotkey everywhere.
+
+The picker lists launchable apps. The choice applies to the whole app, so select RetroArch for all of its cores. If a frontend launches a separate emulator, select that emulator. If Pocket Orange itself is unchecked in Smart Mode, pressing orange on the dashboard also goes Home. Select Pocket Orange to use **Button test**.
+
+Keep AYANEO **Short Press =** cleared in all modes. To restore the firmware action instead, turn off **Remapping** and set **Short Press =** back to **Return to Home Screen** in AYANEO Custom Keys.
 
 ## Will it work in my app?
 
@@ -38,6 +46,7 @@ Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 
 3. Tap **Pocket Orange keyboard** and enable it in Android. Keep **Gboard** selected as the default keyboard. Android asks you to approve these services separately.
 4. In **AYANEO Handheld Settings → Controller → Custom Keys**, remove the **Short Press =** action with its × button. This prevents a duplicate Home or Ctrl tap. Leave **Short Press 2** alone. It controls the side Back button. This step also applies to v1 upgrades.
 5. Return to the dashboard and turn on **Remapping**. Hold the physical orange button to light up the illustration in **Button test**. Release it to see the key, duration and press count.
+6. Optionally open **Hotkey apps**, check the apps that should receive the hotkey and press **Save**. Leave other apps unchecked for Home.
 
 ## Bind a shortcut
 
@@ -46,7 +55,7 @@ Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 
 3. **For one button**, press orange and release it. **For a combination**, hold orange, wait a moment for the keyboard to switch, press the second button and release orange last. The app must support combinations.
 4. Save the binding in that app and test it. Start with a harmless command such as opening a menu.
 
-To change just one app’s shortcut, edit it in that app. Changing **Output key** in Pocket Orange affects every app, so you may need to rebind shortcuts that used the previous key.
+To change just one app’s shortcut, edit it in that app. Changing **Output key** in Pocket Orange affects all apps that use the hotkey, so you may need to rebind shortcuts that used the previous key.
 
 ### ARMSX1 example
 
@@ -62,7 +71,7 @@ Open **Settings → Input → Hotkeys** and select the action you want. Hold ora
 
 Android accessibility lets Pocket Orange receive window changes and filter hardware keys across apps. It checks the Pocket Block GPIO button (scan code 753) and ignores unrelated keys. The keyboard sends the chosen key through Android’s input connection. It uses the built-in controller ID when available so compatible apps can pair it with other buttons. RetroArch receives the same key through the virtual keyboard ID for compatibility.
 
-While orange is down, Pocket Orange temporarily switches away from Gboard. It requests Gboard again on release, app change or a 60-second safety timeout. A short tap can finish just after release. There is no network permission or keystroke log. The app saves only your output selection and on/off preference.
+Pocket Orange switches away from Gboard only for hotkey presses. It requests Gboard again on release, app change or a 60-second safety timeout. A short tap can finish just after release. There is no network permission or keystroke log. The app saves your output key, remapping and Smart Mode settings, and selected package names locally. It uses window changes to identify the current app. If the current app is unknown in Smart Mode, the button defaults to Home.
 
 ## Troubleshooting and removal
 
@@ -70,7 +79,7 @@ While orange is down, Pocket Orange temporarily switches away from Gboard. It re
 * If the icon is missing after an upgrade, restart the AYANEO Home launcher or reboot the handheld to refresh its app list.
 * If Android setup is incomplete, check both services and select Gboard. After reboot, unlock Android first.
 * If the keyboard gets stuck, use **Switch keyboard** to choose Gboard. Toggle Pocket Orange’s accessibility service if needed.
-* Turning off remapping stops key output. To uninstall, select Gboard, turn off the accessibility service and uninstall Pocket Orange. Restore any prior AYANEO or emulator bindings manually.
+* Turning off remapping stops both the hotkey and Home action. To uninstall, select Gboard, turn off the accessibility service and uninstall Pocket Orange. Restore any prior AYANEO or emulator bindings manually.
 
 ## Build from source
 

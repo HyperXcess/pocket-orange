@@ -8,6 +8,8 @@ import android.provider.Settings;
 import android.view.*;
 import android.os.Bundle;
 import android.widget.*;
+import android.content.pm.*;
+import java.util.*;
 
 public class Status extends Activity {
     private static final int BG=0xff181725, PANEL=0xff2b293e, TEXT=0xfff5f7fb,
@@ -104,6 +106,62 @@ public class Status extends Activity {
         dialog.show();
         dialog.getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(28)),-2);
     }
+    private void pickApps(){
+        PackageManager pm=getPackageManager();
+        Intent launcher=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        Map<String,String> names=new HashMap<>();
+        for(ResolveInfo app:pm.queryIntentActivities(launcher,0))
+            names.put(app.activityInfo.packageName,app.loadLabel(pm).toString());
+        Set<String> selected=new HashSet<>(Orange.apps(this));
+        // Keep saved selections visible even if an app is currently unavailable.
+        for(String id:selected)names.putIfAbsent(id,id);
+        List<String> ids=new ArrayList<>(names.keySet());
+        ids.sort(Comparator.comparing((String id)->!selected.contains(id))
+            .thenComparing(names::get,String.CASE_INSENSITIVE_ORDER).thenComparing(id->id));
+        String[] labels=new String[ids.size()];
+        boolean[] checked=new boolean[ids.size()];
+        for(int i=0;i<ids.size();i++){
+            String id=ids.get(i),name=names.get(id);
+            labels[i]=Collections.frequency(names.values(),name)>1?name+" ("+id+")":name;
+            checked[i]=selected.contains(id);
+        }
+        LinearLayout title=new LinearLayout(this);
+        title.setOrientation(LinearLayout.VERTICAL);
+        title.setPadding(dp(22),dp(10),dp(22),dp(6));
+        Switch smart=new Switch(this);
+        smart.setText("Smart Mode");smart.setTextSize(19);smart.setTextColor(TEXT);
+        smart.setTypeface(Typeface.DEFAULT_BOLD);smart.setMinHeight(dp(44));
+        smart.setChecked(Orange.smart(this));
+        title.addView(smart);
+        TextView summary=label(title,"",14,SUB,false);
+        Runnable explain=()->summary.setText(!smart.isChecked()?"Hotkey in all apps. Select apps to turn on Smart Mode.":
+            selected.isEmpty()?"Home everywhere. Select apps for the hotkey.":
+            "Hotkey in "+selected.size()+(selected.size()==1?" app":" apps")+" · Home everywhere else");
+        smart.setOnCheckedChangeListener((v,on)->explain.run());
+        explain.run();
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+            .setCustomTitle(title)
+            .setMultiChoiceItems(labels,checked,(d,i,check)->{
+                if(check)selected.add(ids.get(i));else selected.remove(ids.get(i));
+                smart.setChecked(true);
+                explain.run();
+            })
+            .setNeutralButton("Clear",null)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Save",(d,i)->{
+                Orange.prefs(this).edit().putBoolean("smart",smart.isChecked())
+                    .putStringSet("apps",selected).apply();
+                resetTest();refresh();
+            }).show();
+        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v->{
+            selected.clear();
+            dialog.getListView().clearChoices();
+            dialog.getListView().invalidateViews();
+            smart.setChecked(true);
+            explain.run();
+        });
+        dialog.getWindow().setLayout(Math.min(dp(470),getResources().getDisplayMetrics().widthPixels-dp(24)),-1);
+    }
     private void choose(){
         new android.app.AlertDialog.Builder(this).setTitle("Output key")
             .setSingleChoiceItems(Orange.LABELS,Orange.selection(this),(dialog,which)->{
@@ -139,7 +197,7 @@ public class Status extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        dashboard=new Dashboard(this,this::about,this::toggle,this::choose,this::setup);
+        dashboard=new Dashboard(this,this::about,this::toggle,this::choose,this::pickApps,this::setup);
         readSettings();
         if(state!=null?state.getBoolean("setup"):!ready())setup();
         else home();
@@ -183,7 +241,7 @@ public class Status extends Activity {
         check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
         label(root,"Enable the Pocket Orange keyboard and keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
-        label(root,"To bind a combo, hold orange first, then press the second button. Changing the key affects all apps.",14,SUB,false)
+        label(root,"To bind a combo, hold orange first, then press the second button. Use Hotkey apps to choose where the key works.",14,SUB,false)
             .setPadding(dp(4),dp(2),0,0);
         setContentView(scroll);
     }
