@@ -83,7 +83,7 @@ public class Status extends Activity {
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         label(title,"Pocket Orange",23,TEXT,true);
         label(title,"RetroArch hotkey  /  KONKR Pocket Block",13,SUB,false);
-        label(header,"v1.1.1",13,SUB,false);
+        label(header,"v1.1.2",13,SUB,false);
         String services=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean service=false;
         if(services!=null)for(String id:services.split(":"))
