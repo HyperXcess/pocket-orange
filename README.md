@@ -2,31 +2,55 @@
 
 # Pocket Orange
 
-Turn the **orange = button** on a KONKR Pocket Block into a keyboard key you can bind in your apps. Choose one output in Pocket Orange. Each emulator remembers what that key does in its own controls.
+**System-wide orange button remapping for the KONKR Pocket Block** · Created by HyperXcess
 
-[Download the APK](https://github.com/HyperXcess/pocket-orange/releases/latest) · [Button handler](Orange.java) · [Keyboard code](Keys.java)
+Turn the orange **=** button between Start and Select into a keyboard key. Choose one key in Pocket Orange, then bind it to a different command in each compatible Android app, game or emulator.
+
+For example, leave the output on **Ctrl (left)**. You can use **orange + Y** to pause in ARMSX1 and **hold orange** to enable shortcuts in RetroArch. Each app remembers its own bindings. There are no profiles to switch.
+
+[Download the latest APK](https://github.com/HyperXcess/pocket-orange/releases/latest) · [Set up on the handheld](#set-up-on-the-handheld) · [Bind a shortcut](#bind-a-shortcut)
+
+## Will it work in my app?
+
+The app needs to accept keyboard input. If it lets you assign a key to an action, open the binding prompt and press orange. Apps that only accept physical gamepad buttons may ignore it. Pocket Orange does not create a new gamepad button or add a shortcut menu to other apps.
+
+| App | What we verified on a Pocket Block running Android 12 |
+| --- | --- |
+| ARMSX1 | Menu / Pause accepted left Ctrl alone and left Ctrl + Button Y. |
+| RetroArch (64-bit) | The Hotkeys screen recognized a held orange button as Ctrl. |
+| Gamepad Tester | A quick tap sent F12 without an extra Ctrl after clearing the AYANEO shortcut. |
+| ARMSX2 | Untested. Try a binding prompt before relying on it in a game. |
 
 ## Set up on the handheld
 
 No computer, USB debugging, root or secure-settings grant is required for v2. Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 12.
 
 1. Download the APK from Releases on your Pocket Block and open it. Approve installation if you trust the source. Existing users can install over v1 with the same signature.
-2. Open **Pocket Orange → Android setup**. Tap **Accessibility**, choose Pocket Orange and enable the service. Return to the app.
+2. Open **Pocket Orange**. If the setup checks are collapsed, tap **Android setup**. Tap **Accessibility**, choose Pocket Orange and enable the service. Return to the app.
 3. Tap **Pocket Orange keyboard** and enable it in Android. Keep **Gboard** selected as the default keyboard. Android asks you to approve these services separately.
 4. In **AYANEO Handheld Settings → Controller → Custom Keys**, remove the **Short Press =** action with its × button. This prevents a duplicate Home or Ctrl tap. Leave **Short Press 2** alone. It controls the side Back button. This step also applies to v1 upgrades.
 5. Turn on **System-wide remapping**. Tap orange in Pocket Orange and check for a release in **Button Test**. Hold it to check the down state.
 
 ## Bind a shortcut
 
-The default is **Ctrl (left)**. Choose either Ctrl key, right Shift, or F1–F12. The selection applies across apps. If you change it, rebind any shortcuts that used the old key.
+1. In Pocket Orange, choose **Output key**. The 15 choices are left or right Ctrl, right Shift and F1–F12. Left Ctrl is the default. Choose a key that does not conflict with shortcuts you already use.
+2. In the target app, open its controls or hotkeys menu and select the command you want.
+3. **For one button**, press orange and release it. **For a combination**, hold orange, wait a moment for the keyboard to switch, press the second button and release orange last. The app must support combinations.
+4. Save the binding in that app and test it. Start with a harmless command such as opening a menu.
 
-* **ARMSX1** — Under Controls → Hotkeys, select Menu / Pause or another action. Hold orange, wait a moment, tap your second button and release orange. For a single key, press and release orange by itself.
-* **RetroArch** — Under Settings → Input → Hotkeys → Hotkey Enable, hold orange for at least one second until RetroArch recognizes the key. Save the current configuration if automatic saving is off. To use orange for a different command, clear the previous Ctrl assignment first to avoid triggering two actions. Keep Select as a backup if desired.
-* **Other apps** — Open a binding prompt and press orange. The app must accept keyboard events. Some games only recognize physical controller buttons. ARMSX2 has not been tested.
+To change just one app’s shortcut, edit it in that app. Changing **Output key** in Pocket Orange affects every app, so you may need to rebind shortcuts that used the previous key.
 
-Allow a moment for the keyboard to switch before the second button. The order matters. Check shortcuts before using them in a game, especially quit, load and save actions.
+### ARMSX1 example
+
+Open **Controls → Hotkeys → Menu / Pause**. Hold orange, tap Y and release orange. With the default output, look for **CTRL_LEFT + Button Y**.
+
+### RetroArch example
+
+Open **Settings → Input → Hotkeys** and select the action you want. Hold orange for at least one second until **Key ctrl** appears. Choose **Hotkey Enable** if you want orange to act as a modifier for other buttons. If you prefer a standalone action, clear any conflicting Ctrl assignment first. Use **Main Menu → Configuration File → Save Current Configuration** if automatic saving is off.
 
 ## Access and privacy
+
+[Button handler](Orange.java) · [Keyboard code](Keys.java)
 
 Android accessibility lets Pocket Orange receive window changes and filter hardware keys across apps. It checks the Pocket Block GPIO button (scan code 753) and ignores unrelated keys. The keyboard sends the chosen key through Android’s input connection. It uses the built-in controller ID when available so compatible apps can pair it with other buttons. RetroArch receives the same key through the virtual keyboard ID for compatibility.
 
@@ -34,6 +58,7 @@ While orange is down, Pocket Orange temporarily switches away from Gboard. It re
 
 ## Troubleshooting and removal
 
+* If the icon is missing after an upgrade, restart the AYANEO Home launcher or reboot the handheld to refresh its app list.
 * If Android setup is incomplete, check both services and select Gboard. After reboot, unlock Android first.
 * If the keyboard gets stuck, use **Switch keyboard** to choose Gboard. Toggle Pocket Orange’s accessibility service if needed.
 * Turning off remapping stops key output. To uninstall, select Gboard, turn off the accessibility service and uninstall Pocket Orange. Restore any prior AYANEO or emulator bindings manually.
