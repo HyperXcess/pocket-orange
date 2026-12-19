@@ -10,6 +10,14 @@
 
 With Obtainium installed, tap **Add to Obtainium** above to preview an import with the description and **Utilities** category. If you already track Pocket Orange, keep your existing settings. You can edit the description under **Pocket Orange → pencil icon → Additional options → About** and select **Utilities** on the details page.
 
+## Using the dashboard
+
+Tap a control or use the D-pad to move the orange outline. Press A to select and B to go back. **Remapping** turns the output on or off. **Output key** changes the key across apps. **Android setup** opens the setup checks. **About** shows the installed version and the GitHub link.
+
+### Does the button go back to Home when I leave a game?
+
+No. Setup removes the original AYANEO Home action. Pocket Orange sends the same key in your frontend and your games. It switches keyboards when you press orange and returns to Gboard when you release it. Closing RetroArch does not restore the original Home action. To restore it, turn off remapping and set **Short Press =** back to **Return to Home Screen** in AYANEO Custom Keys.
+
 ## Will it work in my app?
 
 The app needs to accept keyboard input. If it lets you assign a key to an action, open the binding prompt and press orange. Apps that only accept physical gamepad buttons may ignore it. Pocket Orange does not create a new gamepad button or add a shortcut menu to other apps.
@@ -26,10 +34,10 @@ The app needs to accept keyboard input. If it lets you assign a key to an action
 Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 12.
 
 1. Download the APK from Releases on your Pocket Block and open it. Approve installation if you trust the source. Existing users can install over v1 with the same signature.
-2. Open **Pocket Orange**. If the setup checks are collapsed, tap **Android setup**. Tap **Accessibility → Pocket Orange**. Turn on **Use Pocket Orange**. Leave **Pocket Orange shortcut** **off** to avoid a floating button on your screen. Return to the app.
+2. Open **Pocket Orange**. If the dashboard appears, open the **Android setup** tile. Tap **Accessibility → Pocket Orange**. Turn on **Use Pocket Orange**. Leave **Pocket Orange shortcut** **off** to avoid a floating button on your screen. Return to the app.
 3. Tap **Pocket Orange keyboard** and enable it in Android. Keep **Gboard** selected as the default keyboard. Android asks you to approve these services separately.
 4. In **AYANEO Handheld Settings → Controller → Custom Keys**, remove the **Short Press =** action with its × button. This prevents a duplicate Home or Ctrl tap. Leave **Short Press 2** alone. It controls the side Back button. This step also applies to v1 upgrades.
-5. Turn on **System-wide remapping**. Tap orange in Pocket Orange and check for a release in **Button Test**. Hold it to check the down state.
+5. Return to the dashboard and turn on **Remapping**. Hold the physical orange button to light up the illustration in **Button test**. Release it to see the key, duration and press count.
 
 ## Bind a shortcut
 

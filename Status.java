@@ -6,11 +6,11 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.view.*;
-import android.view.inputmethod.InputMethodManager;
+import android.os.Bundle;
 import android.widget.*;
 
 public class Status extends Activity {
-    private static final int BG=0xff101620, PANEL=0xff1e2939, TEXT=0xfff5f7fb,
+    private static final int BG=0xff181725, PANEL=0xff2b293e, TEXT=0xfff5f7fb,
             SUB=0xffb7c5da, ACCENT=0xffff994e, OK=0xff71e4bf;
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private LinearLayout row(LinearLayout parent) {
@@ -45,11 +45,11 @@ public class Status extends Activity {
             });
         }
     }
-    private TextView result;
+    private Dashboard dashboard;
     private int presses;
-    private boolean expanded;
+    private boolean showingSetup,service,ime,gboard;
 
-    private String last="Press the orange button";
+    private String last;
     private long pressedAt;
 
     private LinearLayout action(LinearLayout root,String name,String value,Runnable click){
@@ -108,74 +108,81 @@ public class Status extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle("Output key")
             .setSingleChoiceItems(Orange.LABELS,Orange.selection(this),(dialog,which)->{
                 Orange.prefs(this).edit().putInt("output",Orange.CODES[which]).apply();
-                dialog.dismiss();resetTest();render();
+                dialog.dismiss();resetTest();refresh();
             }).setNegativeButton("Cancel",null).show();
     }
-    private void resetTest(){last="Press the orange button";presses=0;pressedAt=0;}
+    private void resetTest(){last=null;presses=0;pressedAt=0;}
+    private boolean enabled(){return Orange.prefs(this).getBoolean("enabled",true);}
+    private boolean ready(){return service&&ime&&gboard;}
+    private void refresh(){
+        dashboard.refresh(enabled(),ready(),Orange.LABELS[Orange.selection(this)],last,pressedAt!=0);
+    }
+    private void toggle(){
+        Orange.prefs(this).edit().putBoolean("enabled",!enabled()).apply();
+        resetTest();refresh();
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         int i=Orange.selection(this);
-        if(result!=null&&e.getKeyCode()==Orange.CODES[i]&&Orange.prefs(this).getBoolean("enabled",true)){
-            if(e.getAction()==KeyEvent.ACTION_DOWN){
+        if(!showingSetup&&dashboard!=null&&e.getKeyCode()==Orange.CODES[i]&&enabled()){
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
                 pressedAt=e.getEventTime();
-                last=Orange.LABELS[i]+"   •   Down";
             }else if(e.getAction()==KeyEvent.ACTION_UP&&pressedAt>0){
-                last=Orange.LABELS[i]+"   •   Released   ·   "+(e.getEventTime()-pressedAt)+" ms   ·   #"+(++presses);
+                last=Orange.LABELS[i]+"   •   "+(e.getEventTime()-pressedAt)+" ms   •   #"+(++presses);
                 pressedAt=0;
             }
-            result.setText(last);result.setTextColor(OK);
+            refresh();
             return true;
         }
         return super.dispatchKeyEvent(e);
     }
-    @Override protected void onResume(){super.onResume();render();}
-    private void render(){
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        dashboard=new Dashboard(this,this::about,this::toggle,this::choose,this::setup);
+        readSettings();
+        if(state!=null?state.getBoolean("setup"):!ready())setup();
+        else home();
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        state.putBoolean("setup",showingSetup);
+        super.onSaveInstanceState(state);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        readSettings();pressedAt=0;
+        if(showingSetup)setup();else refresh();
+    }
+    @Override public void onBackPressed(){
+        if(showingSetup)home();else super.onBackPressed();
+    }
+    private void home(){
+        showingSetup=false;
+        setContentView(dashboard);
+        refresh();
+    }
+    private void readSettings(){
+        String list=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        service=false;
+        if(list!=null)for(String id:list.split(":"))
+            if(new ComponentName(this,Orange.class).equals(ComponentName.unflattenFromString(id)))service=true;
+        ime=Orange.enabledIme(this);
+        gboard=Orange.GBOARD.equals(Orange.keyboard(this));
+    }
+    private void setup(){
+        showingSetup=true;
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20),dp(10),dp(20),dp(14));scroll.addView(root);
-        LinearLayout header=row(root);
-        ImageView icon=new ImageView(this);
-        icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
-        header.addView(icon,dp(48),dp(48));
-        label(header,"  Pocket Orange",22,TEXT,true).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        TextView aboutButton=label(header,"About",15,ACCENT,true);
-        aboutButton.setPadding(dp(16),dp(12),dp(16),dp(12));
-        aboutButton.setFocusable(true);
-        aboutButton.setBackgroundResource(android.R.drawable.list_selector_background);
-        aboutButton.setOnClickListener(v->about());
-        header.setPadding(0,0,0,dp(10));
-        SharedPreferences prefs=Orange.prefs(this);
-        boolean on=prefs.getBoolean("enabled",true);
-        action(root,"System-wide remapping",on?"●   On":"○   Off",()->{
-            prefs.edit().putBoolean("enabled",!on).apply();resetTest();render();
-        });
-        action(root,"Output key",Orange.LABELS[Orange.selection(this)]+"    ›",this::choose);
-        label(root,"BUTTON TEST",11,SUB,true).setPadding(dp(4),dp(5),0,0);
-        result=label(root,on?last:"Remapping is off",17,presses>0?OK:TEXT,true);
-        result.setPadding(dp(4),dp(3),0,dp(11));
-        String list=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        boolean service=false;
-        if(list!=null)for(String id:list.split(":"))
-            if(new ComponentName(this,Orange.class).equals(ComponentName.unflattenFromString(id)))service=true;
-        boolean ime=Orange.enabledIme(this);
-        boolean gboard=Orange.GBOARD.equals(Orange.keyboard(this));
-
-        boolean ready=service&&ime&&gboard;
-        if(!ready){expanded=true;}
-        if(!ready)label(root,"Finish setup below",16,ACCENT,true).setPadding(0,0,0,dp(8));
-        else action(root,"Android setup","Ready"+(expanded?"    −":"    +"),()->{
-            expanded=!expanded;render();
-        });
-        if(expanded||!ready){
-            label(root,"Turn on Use Pocket Orange. Leave Pocket Orange shortcut off to avoid a floating button.",14,TEXT,true)
-                .setPadding(dp(4),dp(2),dp(4),dp(8));
-            check(root,"Accessibility",service,"Enabled","Enable",new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            check(root,"Pocket Orange keyboard",ime,"Enabled","Enable",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-            check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-            check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
-            label(root,"Enable the Pocket Orange keyboard and keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
-        }
+        action(root,"‹   Android setup",ready()?"Ready":"Back",this::home);
+        label(root,"Turn on Use Pocket Orange. Leave Pocket Orange shortcut off to avoid a floating button.",14,TEXT,true)
+            .setPadding(dp(4),dp(2),dp(4),dp(8));
+        check(root,"Accessibility",service,"Enabled","Enable",new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        check(root,"Pocket Orange keyboard",ime,"Enabled","Enable",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+        check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+        check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
+        label(root,"Enable the Pocket Orange keyboard and keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
         label(root,"To bind a combo, hold orange first, then press the second button. Changing the key affects all apps.",14,SUB,false)
             .setPadding(dp(4),dp(2),0,0);
         setContentView(scroll);
