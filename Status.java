@@ -89,10 +89,8 @@ public class Status extends Activity {
         label(title,"Pocket Orange",21,TEXT,true);
         label(title,"Created by HyperXcess",15,ACCENT,true);
         label(header,version(),13,SUB,false);
-        label(body,"Turn the orange button on your KONKR Pocket Block into a key you can bind in games and emulators.",15,TEXT,false)
-            .setPadding(0,dp(14),0,dp(8));
-        label(body,"Works offline. Pocket Orange saves your settings and keeps no keystroke history.",13,SUB,false)
-            .setPadding(0,0,0,dp(16));
+        label(body,"Remap the orange button on the KONKR Pocket Block.",15,TEXT,false)
+            .setPadding(0,dp(16),0,dp(16));
         action(body,"View on GitHub","↗",()->{
             String url="https://github.com/HyperXcess/pocket-orange";
             try { startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))); }
