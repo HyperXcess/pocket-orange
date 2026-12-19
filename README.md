@@ -26,7 +26,7 @@ The app needs to accept keyboard input. If it lets you assign a key to an action
 Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 12.
 
 1. Download the APK from Releases on your Pocket Block and open it. Approve installation if you trust the source. Existing users can install over v1 with the same signature.
-2. Open **Pocket Orange**. If the setup checks are collapsed, tap **Android setup**. Tap **Accessibility**, choose Pocket Orange and enable the service. Return to the app.
+2. Open **Pocket Orange**. If the setup checks are collapsed, tap **Android setup**. Tap **Accessibility → Pocket Orange**. Turn on **Use Pocket Orange**. Leave **Pocket Orange shortcut** **off** to avoid a floating button on your screen. Return to the app.
 3. Tap **Pocket Orange keyboard** and enable it in Android. Keep **Gboard** selected as the default keyboard. Android asks you to approve these services separately.
 4. In **AYANEO Handheld Settings → Controller → Custom Keys**, remove the **Short Press =** action with its × button. This prevents a duplicate Home or Ctrl tap. Leave **Short Press 2** alone. It controls the side Back button. This step also applies to v1 upgrades.
 5. Turn on **System-wide remapping**. Tap orange in Pocket Orange and check for a release in **Button Test**. Hold it to check the down state.
@@ -58,6 +58,7 @@ While orange is down, Pocket Orange temporarily switches away from Gboard. It re
 
 ## Troubleshooting and removal
 
+* **Floating button on the screen?** Open **Android Settings → Accessibility → Pocket Orange**. Turn off **Pocket Orange shortcut** and leave **Use Pocket Orange** on. The physical button will still work.
 * If the icon is missing after an upgrade, restart the AYANEO Home launcher or reboot the handheld to refresh its app list.
 * If Android setup is incomplete, check both services and select Gboard. After reboot, unlock Android first.
 * If the keyboard gets stuck, use **Switch keyboard** to choose Gboard. Toggle Pocket Orange’s accessibility service if needed.
