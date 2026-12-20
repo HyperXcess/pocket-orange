@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="908" height="1032" viewBox="36 130 454 516" font-family="Avenir Next,Arial">
+<svg xmlns="http://www.w3.org/2000/svg" width="1832" height="828" viewBox="22 83 916 414" font-family="Avenir Next,Arial">
 <defs>
 <linearGradient id="purple" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="#8578b4"/>
@@ -47,25 +47,32 @@
 <stop stop-color="#ff9740" stop-opacity=".6"/>
 <stop offset="1" stop-color="#ff8742" stop-opacity="0"/>
 </radialGradient>
+<radialGradient id="field" cx=".5" cy=".3" r=".71">
+<stop stop-color="#655198"/>
+<stop offset="1" stop-color="#28233f"/>
+</radialGradient>
+<clipPath id="stage">
+<rect x="22" y="83" width="916" height="414" rx="33"/>
+</clipPath>
 </defs>
-<rect x="36.8" y="130.8" width="452.4" height="514.4" rx="34" fill="url(#hero)" opacity="1" stroke="#8172b3" stroke-width="1.6"/>
-<g clip-path="url(#crop)">
-<circle cx="292" cy="480" r="125" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="168" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="211" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="254" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="297" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="340" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="383" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<circle cx="292" cy="480" r="426" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".085"/>
-<path d="M62 174h10l6 -15 9 28 7 -13h12" stroke="#ffad67" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<rect x="102" y="300" width="26" height="62" rx="5" fill="#342951" opacity="1" stroke="none" stroke-width="1"/>
-<rect x="104" y="302" width="23" height="55" rx="4" fill="url(#key)" opacity="1" stroke="#eeeaff" stroke-width="1"/>
-<rect x="106" y="304" width="3" height="51" rx="1" fill="#fff" opacity="0.45" stroke="none" stroke-width="1"/>
-<rect x="102" y="383" width="26" height="62" rx="5" fill="#342951" opacity="1" stroke="none" stroke-width="1"/>
-<rect x="104" y="385" width="23" height="55" rx="4" fill="url(#key)" opacity="1" stroke="#eeeaff" stroke-width="1"/>
-<rect x="106" y="387" width="3" height="51" rx="1" fill="#fff" opacity="0.45" stroke="none" stroke-width="1"/>
-<g transform="translate(66 26) scale(.84)">
+<rect x="23" y="84" width="914" height="412" rx="32" fill="url(#field)" opacity="1" stroke="#62538c" stroke-width="2"/>
+<g clip-path="url(#stage)">
+<circle cx="480" cy="360" r="160" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="207" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="254" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="301" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="348" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="395" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="442" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="489" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<circle cx="480" cy="360" r="536" fill="none" stroke="#e3d8ff" stroke-width="1.4" opacity=".075"/>
+<rect x="235" y="156" width="32" height="84" rx="6" fill="#342951" opacity="1" stroke="none" stroke-width="1"/>
+<rect x="237" y="158" width="27" height="76" rx="5" fill="url(#key)" opacity="1" stroke="#eeeaff" stroke-width="1"/>
+<rect x="240" y="160" width="3" height="69" rx="1" fill="#fff" opacity="0.45" stroke="none" stroke-width="1"/>
+<rect x="235" y="270" width="32" height="84" rx="6" fill="#342951" opacity="1" stroke="none" stroke-width="1"/>
+<rect x="237" y="272" width="27" height="76" rx="5" fill="url(#key)" opacity="1" stroke="#eeeaff" stroke-width="1"/>
+<rect x="240" y="274" width="3" height="69" rx="1" fill="#fff" opacity="0.45" stroke="none" stroke-width="1"/>
+<g transform="translate(177.55 -209) scale(1.15)">
 <rect x="64" y="294" width="398" height="304" rx="38" fill="#130f28" opacity="0.35" stroke="none" stroke-width="1"/>
 <rect x="64" y="280" width="398" height="307" rx="38" fill="#443761" opacity="1" stroke="none" stroke-width="1"/>
 <rect x="64" y="272" width="398" height="306" rx="38" fill="url(#body)" opacity="1" stroke="#b6abde" stroke-width="2"/>

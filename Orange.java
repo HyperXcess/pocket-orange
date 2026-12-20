@@ -64,6 +64,7 @@ public class Orange extends AccessibilityService {
                 String.valueOf(event.getClassName())))return;
         if(!pkg.equals(foreground)&&pending)release();
         foreground=pkg;
+        if(pkg.equals("com.ayaneo.home")&&panelHost!=null&&"android.view.ViewGroup".contentEquals(String.valueOf(event.getClassName())))maybeDismiss();
     }
     @Override public void onInterrupt(){release();for(Press b:buttons)b.clear();}
     @Override public void onDestroy(){release();super.onDestroy();}
@@ -145,10 +146,41 @@ public class Orange extends AccessibilityService {
     }
     private final Press[] buttons={new Press(0),new Press(1),new Press(2),new Press(3)};
     private Press owner;
-    // The focused dashboard observes only the four recognized controls.
+    // Keep press ownership through release, including focus changes.
     static Dashboard preview;
+    // AYANEO also receives gray. Dismiss only its observed overlay while
+    // our editor is still resumed and the gray press is recent.
+    private Dashboard panelHost;
+    private long grayTime;
+    private final Runnable forgetPanel=()->panelHost=null;
+    private void maybeDismiss(){
+        Dashboard screen=panelHost;
+        Runnable dismiss=()->{
+            if(screen!=null&&screen==panelHost&&screen.isShown()&&!screen.editing()
+                &&screen.isAttachedToWindow()&&screen.editorActive()&&"com.ayaneo.home".equals(foreground)
+                &&SystemClock.uptimeMillis()-grayTime<800&&!getSystemService(KeyguardManager.class).isKeyguardLocked()){
+                panelHost=null;
+                performGlobalAction(GLOBAL_ACTION_BACK);
+            }
+        };
+        dismiss.run();
+        if(panelHost!=null)h.postDelayed(dismiss,16);
+    }
+    private final boolean[] editing=new boolean[4];
     private boolean route(int id,KeyEvent e){
-        if(preview!=null&&preview.hasWindowFocus())preview.observe(id,e);
+        boolean first=e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0;
+        if(first)editing[id]=preview!=null&&preview.editing();
+        if(editing[id]){
+            if(id==3&&preview!=null&&preview.editing()&&e.getRepeatCount()==0){
+                panelHost=preview;
+                grayTime=SystemClock.uptimeMillis();
+                h.removeCallbacks(forgetPanel);
+                h.postDelayed(forgetPanel,800);
+            }
+            if(e.getAction()==KeyEvent.ACTION_UP)editing[id]=false;
+            if(preview!=null&&preview.editing())preview.observe(id,e);
+            return true;
+        }
         return buttons[id].handle(e);
     }
     @Override public boolean onKeyEvent(KeyEvent e){

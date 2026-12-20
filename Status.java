@@ -72,9 +72,12 @@ public class Status extends Activity {
         try { return "v"+getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
         catch(android.content.pm.PackageManager.NameNotFoundException e){ return ""; }
     }
+    private android.app.Dialog info;
     void about(){
         android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        info=dialog;
+        dialog.setOnDismissListener(d->info=null);
         dialog.setTitle("About Pocket Orange");
         ScrollView scroll=new ScrollView(this);
         LinearLayout body=new LinearLayout(this);
@@ -296,13 +299,12 @@ public class Status extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
-        if(focused&&!showingSetup)Orange.preview=dashboard;
-        else if(Orange.preview==dashboard)Orange.preview=null;
+        if(focused)Orange.preview=dashboard;
         if(!focused&&dashboard!=null)dashboard.clearPress();
     }
     @Override protected void onPause(){
         if(Orange.preview==dashboard)Orange.preview=null;
-        super.onPause();
+        active=false;super.onPause();
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -319,11 +321,22 @@ public class Status extends Activity {
         super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){
-        super.onResume();
+        super.onResume();active=true;
         readSettings();
         if(showingSetup)setup();else refresh();
     }
+    boolean active;
+    boolean editing(){
+        return active&&(hasWindowFocus()||(info!=null&&info.isShowing()&&info.getWindow().getDecorView().hasWindowFocus()));
+    }
+    void showEditor(){
+        if(info!=null)info.dismiss();
+        if(showingSetup)home();
+    }
+    private long suppressBackUntil;
+    void guardBack(){suppressBackUntil=android.os.SystemClock.uptimeMillis()+450;}
     @Override public void onBackPressed(){
+        if(android.os.SystemClock.uptimeMillis()<suppressBackUntil){suppressBackUntil=0;return;}
         if(showingSetup)home();else if(!dashboard.closeSheet())super.onBackPressed();
     }
     private void home(){
@@ -342,7 +355,6 @@ public class Status extends Activity {
     }
     private void setup(){
         showingSetup=true;
-        Orange.preview=null;
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -355,7 +367,7 @@ public class Status extends Activity {
         check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
         label(root,"Enable the Pocket Orange keyboard and keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
-        label(root,"To bind a combo, hold orange first, then press the second button. Use Hotkey apps to choose where the key works. Select a button on the handheld to edit its actions.",14,SUB,false)
+        label(root,"To bind a combo, hold orange first, then press the second button. Use Hotkey apps to choose where the key works. Press a button or tap its label to edit it.",14,SUB,false)
             .setPadding(dp(4),dp(2),0,0);
         setContentView(scroll);
     }
