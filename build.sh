@@ -10,7 +10,7 @@ mkdir -p "$out/classes" build
 source dependencies.sh
 aapt2 compile --dir res -o "$out/res.zip"
 aapt2 link --java "$out" -o "$out/base.apk" -I "$jar" --manifest AndroidManifest.xml "$out/res.zip"
-javac --release 8 -cp "$jar:build/deps/*" -d "$out/classes" Keys.java Orange.java Status.java Dashboard.java EditorSession.java PairSetup.java PairReceiver.java "$out/local/pocket/orange/R.java"
+javac --release 8 -cp "$jar:build/deps/*" -d "$out/classes" Keys.java Orange.java Status.java Dashboard.java EditorSession.java PairSetup.java PairPad.java PairReceiver.java "$out/local/pocket/orange/R.java"
 java -cp build/deps/dex-tool.bin com.android.tools.r8.D8 --lib "$jar" --min-api 31 --output "$out" "$out"/classes/local/pocket/orange/*.class build/deps/*.jar
 zip -qj "$out/base.apk" "$out"/classes*.dex
 (cd "$out" && zip -qr base.apk lib)

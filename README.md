@@ -125,7 +125,7 @@ The gray bar can briefly open the AYANEO panel when pressed in the editor. Tap t
 
 1. Connect to trusted Wi-Fi. Enable Developer options if needed by tapping Build number seven times in About device.
 2. Choose **Pair on this device**. Android opens Developer options. Turn on **Wireless debugging** and tap its name.
-3. Choose **Pair device with pairing code**. Enter the six digits on the Pocket Orange keypad beside Android’s dialog. The keypad appears during this setup only. The app does not read the code from the screen.
+3. Choose **Pair device with pairing code**. Enter the six digits on the Pocket Orange keypad beside Android’s dialog. Each key lights up and the last digit appears briefly. Use **⌫** to correct a mistake, then tap **Pair**. If pairing fails, tap **Retry**, dismiss any old code and choose **Pair device with pairing code** again. The keypad appears during this setup only. The app does not read the code from the screen.
 4. After success, forget the temporary PocketOrange pairing in Android and turn off Wireless debugging. Return to **Settings → Prevent gray-bar flash** and check that it says **On**. If it says **Off**, tap it and choose **Turn on**.
 
 Only grant this if you trust the APK. The grant allows broad changes to Android secure settings. Pocket Orange uses it to temporarily remove the AYAHome button service from the enabled accessibility list and restore it. Turning the feature off stops the changes but leaves the permission granted. If interrupted, reopen Pocket Orange or re-enable AYAHome in Accessibility. Exit the editor before uninstalling or force-stopping the app.

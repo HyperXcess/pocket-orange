@@ -3,7 +3,6 @@ package local.pocket.orange;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
@@ -18,17 +17,17 @@ final class PairSetup {
     private final Orange host;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final WindowManager wm;
-    private final StringBuilder digits=new StringBuilder();
     private final AdbMdns discovery;
-    private boolean inSettings,working;
+    private boolean inSettings,working,failed;
     private int localPort;
-    private LinearLayout pad;
-    private TextView progress;
+    private PairPad pad;
+    private final Runnable timeout=this::finish;
     private PairSetup(Orange s){
         host=s;
         wm=host.getSystemService(WindowManager.class);
         discovery=new AdbMdns(host,AdbMdns.SERVICE_TYPE_TLS_PAIRING,(addr,port)->main.post(()->{
-            if(current!=this||working)return;
+            if(current!=this||working||failed)return;
+            if(port!=localPort)hide();
             localPort=port;
             if(port<=1023)hide();else show();
         }));
@@ -54,8 +53,7 @@ final class PairSetup {
     static void cancel(){if(current!=null)current.stop();}
     private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
     private void hide(){
-        if(pad!=null){wm.removeViewImmediate(pad);pad=null;}
-        digits.setLength(0);
+        if(pad!=null){pad.clearCode();wm.removeViewImmediate(pad);pad=null;}
     }
     private void stop(){
         if(current!=this)return;
@@ -63,38 +61,12 @@ final class PairSetup {
         main.removeCallbacksAndMessages(null);
         discovery.stop();hide();
     }
-    private TextView text(String label,int size){
-        TextView v=new TextView(host);
-        v.setTextColor(Color.WHITE);v.setTextSize(size);v.setGravity(Gravity.CENTER);
-        v.setText(label);return v;
-    }
-    private GradientDrawable bg(int color){
-        GradientDrawable b=new GradientDrawable();
-        b.setColor(color);b.setCornerRadius(dp(10));return b;
-    }
     private void show(){
-        if(!inSettings||pad!=null||working||localPort<=1023||
+        if(!inSettings||pad!=null||working||(!failed&&localPort<=1023)||
             host.getSystemService(KeyguardManager.class).isKeyguardLocked())return;
-        pad=new LinearLayout(host);pad.setOrientation(LinearLayout.VERTICAL);
-        pad.setBackground(bg(0xff191728));pad.setPadding(dp(4),dp(6),dp(4),dp(5));
-        TextView title=text("Pocket Orange",12);title.setTextColor(0xffffad68);
-        pad.addView(title,-1,dp(21));
-        progress=text("Enter code",13);
-        pad.addView(progress,-1,dp(22));
-        String[] keys={"1","2","3","4","5","6","7","8","9","0","⌫","×"};
-        for(int r=0;r<6;r++){
-            LinearLayout row=new LinearLayout(host);
-            pad.addView(row,new LinearLayout.LayoutParams(-1,0,1));
-            for(int col=0;col<2;col++){
-                int n=r*2+col;
-                TextView key=text(keys[n],20);
-                key.setBackground(bg(n>=10?0xff664731:0xff39344e));
-                key.setOnClickListener(v->press(n));
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
-                lp.setMargins(3,3,3,3);row.addView(key,lp);
-            }
-        }
-        WindowManager.LayoutParams lp=new WindowManager.LayoutParams(dp(103),Math.min(dp(330),host.getResources().getDisplayMetrics().heightPixels-dp(40)),
+        pad=new PairPad(host,this::submit,this::stop,failed?this::retry:null);
+        WindowManager.LayoutParams lp=new WindowManager.LayoutParams(dp(172),
+            Math.min(dp(failed?240:345),host.getResources().getDisplayMetrics().heightPixels-dp(16)),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT);
@@ -108,31 +80,51 @@ final class PairSetup {
         lp.setTitle("Pocket Orange pairing");
         try{wm.addView(pad,lp);}catch(WindowManager.BadTokenException e){pad=null;stop();}
     }
-    private void press(int n){
-        if(working||!inSettings||current!=this)return;
-        if(n==11){stop();return;}
-        if(n==10){if(digits.length()>0)digits.deleteCharAt(digits.length()-1);}
-        else digits.append((n+1)%10);
-        progress.setText(digits.length()==0?"Enter code":"● ● ● ● ● ●".substring(0,2*digits.length()-1));
-        if(digits.length()!=6)return;
+    private void retry(){
+        if(current!=this||!failed||!inSettings)return;
+        stop();
+        if(EditorSession.granted(host)){
+            EditorSession.setEnabled(host,true);
+            Toast.makeText(host,"Ready. Turn off Wireless debugging.",Toast.LENGTH_LONG).show();
+            return;
+        }
+        // Fresh discovery and callback identity. Never reuse a failed code or port.
+        current=new PairSetup(host);
+        current.inSettings=true;
+        current.discovery.start();
+        current.main.postDelayed(current::stop,180000);
+        Toast.makeText(host,"Choose Pair device with pairing code again.",Toast.LENGTH_LONG).show();
+    }
+    private void submit(String code){
+        if(current!=this||working||failed||!inSettings||localPort<=1023||pad==null||
+            host.getSystemService(KeyguardManager.class).isKeyguardLocked())return;
+        main.removeCallbacksAndMessages(null);
         working=true;
         discovery.stop();
         Intent request=new Intent(host,PairReceiver.class).setAction("local.pocket.orange.PAIR")
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            .putExtra("port",localPort).putExtra("code",digits.toString())
+            .putExtra("port",localPort).putExtra("code",code)
             .putExtra("reply",new ResultReceiver(main){
                 @Override protected void onReceiveResult(int resultCode,Bundle data){finish();}
             });
         hide();
         host.sendBroadcast(request);
-        main.postDelayed(this::finish,15000);
+        main.postDelayed(timeout,19000);
         Toast.makeText(host,"Pairing Pocket Orange…",Toast.LENGTH_SHORT).show();
     }
     private void finish(){
-        if(current!=this)return;
-        stop();
-        boolean ok=EditorSession.granted(host);
-        if(ok)EditorSession.setEnabled(host,true);
-        Toast.makeText(host,ok?"Ready. Turn off Wireless debugging.":"Pairing incomplete. Turn off Wireless debugging and try again.",Toast.LENGTH_LONG).show();
+        if(current!=this||!working)return;
+        working=false;
+        main.removeCallbacks(timeout);
+        if(EditorSession.granted(host)){
+            stop();
+            EditorSession.setEnabled(host,true);
+            Toast.makeText(host,"Ready. Turn off Wireless debugging.",Toast.LENGTH_LONG).show();
+        }else{
+            failed=true;
+            localPort=0;
+            main.postDelayed(this::stop,180000);
+            show();
+        }
     }
 }

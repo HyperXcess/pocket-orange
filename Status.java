@@ -385,7 +385,7 @@ public class Status extends Activity {
                 label(body,"Tap Build number seven times in About device, then return here.",14,ACCENT,false);
                 action(body,"About device","›",()->{popup.dismiss();startActivity(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS));});
             }else{
-                label(body,"1. Turn on Wireless debugging and tap its name.\n2. Tap Pair device with pairing code. Enter the six digits on the Pocket Orange pad beside the code.\n3. Turn Wireless debugging off.",14,TEXT,false)
+                label(body,"1. Turn on Wireless debugging and tap its name.\n2. Tap Pair device with pairing code. Enter six digits, then tap Pair. If it fails, tap Retry and request a fresh code.\n3. Turn Wireless debugging off.",14,TEXT,false)
                     .setPadding(dp(6),0,dp(6),dp(8));
                 action(body,"Pair on this device","›",()->{popup.dismiss();PairSetup.start(this);});
             }
