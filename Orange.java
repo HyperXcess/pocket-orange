@@ -55,10 +55,11 @@ public class Orange extends AccessibilityService {
             }else h.postDelayed(this,12);
         }
     };
-    @Override public void onServiceConnected(){restore();}
+    @Override public void onServiceConnected(){PairSetup.service=this;EditorSession.recover(this);restore();}
     @Override public void onAccessibilityEvent(AccessibilityEvent event){
         if(event.getPackageName()==null)return;
         String pkg=event.getPackageName().toString();
+        PairSetup.window(pkg);
         if(pkg.equals("com.google.android.inputmethod.latin"))return;
         if(pkg.equals(getPackageName())&&!Status.class.getName().contentEquals(
                 String.valueOf(event.getClassName())))return;
@@ -67,7 +68,7 @@ public class Orange extends AccessibilityService {
         if(pkg.equals("com.ayaneo.home")&&panelHost!=null&&"android.view.ViewGroup".contentEquals(String.valueOf(event.getClassName())))maybeDismiss();
     }
     @Override public void onInterrupt(){release();for(Press b:buttons)b.clear();}
-    @Override public void onDestroy(){release();super.onDestroy();}
+    @Override public void onDestroy(){if(PairSetup.service==this){PairSetup.cancel();PairSetup.service=null;}release();super.onDestroy();}
     private boolean switchIme(String id){
         try{return getSoftKeyboardController().switchToInputMethod(id);}
         catch(IllegalStateException | SecurityException unavailable){return false;}

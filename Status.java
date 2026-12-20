@@ -138,13 +138,13 @@ public class Status extends Activity {
         return "";
     }
     void openTile(int id,int row){
-        if(row==3){setup();return;}
+        if(row==3){settings();return;}
         if(id==0){
             if(row==0)keys(0);
             else if(row==1)pickApps();
             else if(Orange.smart(this))pair(id,-1);
             else{
-                LinearLayout root=sheet("Outside apps",dashboard::closeSheet,"Smart Mode is off. Orange sends the output key in every app.");
+                LinearLayout root=sheet("Other apps",dashboard::closeSheet,"Smart Mode is off. Orange sends the output key in every app.");
                 action(root,"Hotkey apps","›",()->{dashboard.closeSheet();pickApps();});
                 present(root);
             }
@@ -185,7 +185,7 @@ public class Status extends Activity {
     }
     private void pairMenu(int id,int[] draft){
         String warning=warning(id);
-        LinearLayout root=sheet(id==0?"Outside apps":"Tap and hold",dashboard::closeSheet,
+        LinearLayout root=sheet(id==0?"Other apps":"Tap and hold",dashboard::closeSheet,
             warning.isEmpty()?"Hold for 0.6 seconds, then release.":warning);
         for(int i=0;i<2;i++){
             int which=i;
@@ -304,10 +304,13 @@ public class Status extends Activity {
     }
     @Override protected void onPause(){
         if(Orange.preview==dashboard)Orange.preview=null;
-        active=false;super.onPause();
+        active=false;
+        EditorSession.leave(this);
+        super.onPause();
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
+        EditorSession.recover(this);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         dashboard=new Dashboard(this);
@@ -322,10 +325,11 @@ public class Status extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();active=true;
+        PairSetup.cancel();
         readSettings();
-        if(showingSetup)setup();else refresh();
+        if(settingsOpen)settings();else if(showingSetup)setup();else {EditorSession.enter(this);refresh();}
     }
-    boolean active;
+    boolean active,settingsOpen;
     boolean editing(){
         return active&&(hasWindowFocus()||(info!=null&&info.isShowing()&&info.getWindow().getDecorView().hasWindowFocus()));
     }
@@ -337,10 +341,11 @@ public class Status extends Activity {
     void guardBack(){suppressBackUntil=android.os.SystemClock.uptimeMillis()+450;}
     @Override public void onBackPressed(){
         if(android.os.SystemClock.uptimeMillis()<suppressBackUntil){suppressBackUntil=0;return;}
-        if(showingSetup)home();else if(!dashboard.closeSheet())super.onBackPressed();
+        if(settingsOpen)home();else if(showingSetup)settings();else if(!dashboard.closeSheet())super.onBackPressed();
     }
     private void home(){
-        showingSetup=false;
+        settingsOpen=false;showingSetup=false;
+        if(active)EditorSession.enter(this);
         setContentView(dashboard);
         if(hasWindowFocus())Orange.preview=dashboard;
         refresh();
@@ -353,19 +358,83 @@ public class Status extends Activity {
         ime=Orange.enabledIme(this);
         gboard=Orange.GBOARD.equals(Orange.keyboard(this));
     }
+    private void quietSetup(){
+        boolean granted=EditorSession.granted(this),enabled=EditorSession.enabled(this);
+        android.app.Dialog popup=new android.app.Dialog(this);
+        info=popup;
+        popup.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        popup.setTitle("Prevent gray-bar flash");
+        popup.setOnDismissListener(d->{if(info==d)info=null;});
+        LinearLayout body=sheet("Prevent gray-bar flash",popup::dismiss,
+            "AYANEO can flash its menu when you press the gray bar. This pauses AYAHome shortcuts in the editor and restores them on exit.");
+        if(EditorSession.pending(this)){
+            label(body,"Re-enable AYAHome in Android Accessibility.",14,TEXT,true);
+            action(body,"Open Accessibility","›",()->{
+                popup.dismiss();startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            });
+        }else if(granted){
+            label(body,"Secure settings permission granted",14,OK,true)
+                .setPadding(dp(6),0,dp(6),dp(8));
+            action(body,enabled?"Turn off":"Turn on","›",()->{
+                popup.dismiss();EditorSession.setEnabled(this,!enabled);refreshSettings();
+            });
+        }else{
+            label(body,"Use trusted Wi-Fi. Pairing grants broad secure settings access and turns this feature on.",14,TEXT,false)
+                .setPadding(dp(6),0,dp(6),dp(6));
+            if(Settings.Global.getInt(getContentResolver(),Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,0)==0){
+                label(body,"Tap Build number seven times in About device, then return here.",14,ACCENT,false);
+                action(body,"About device","›",()->{popup.dismiss();startActivity(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS));});
+            }else{
+                label(body,"1. Turn on Wireless debugging and tap its name.\n2. Tap Pair device with pairing code. Enter the six digits on the Pocket Orange pad beside the code.\n3. Turn Wireless debugging off.",14,TEXT,false)
+                    .setPadding(dp(6),0,dp(6),dp(8));
+                action(body,"Pair on this device","›",()->{popup.dismiss();PairSetup.start(this);});
+            }
+        }
+        label(body,"If interrupted, reopen Pocket Orange or enable AYAHome in Android Accessibility.",13,SUB,false)
+            .setPadding(dp(6),0,dp(6),dp(6));
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(BG);bg.setCornerRadius(dp(16));
+        popup.setContentView(scroll);popup.getWindow().setBackgroundDrawable(bg);
+        popup.show();
+        popup.getWindow().setLayout(Math.min(dp(460),getResources().getDisplayMetrics().widthPixels-dp(30)),-2);
+    }
+    private void settings(){
+        showingSetup=settingsOpen=true;
+        EditorSession.leave(this);
+        readSettings();
+        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(24),dp(18),dp(24),dp(16));scroll.addView(root);
+        action(root,"‹   Settings","Done",this::home);
+        action(root,"Remapping",enabled()?"On":"Off",()->{toggle();settings();});
+        action(root,"Android setup",ready()?"Ready   ›":"Finish setup   ›",this::setup);
+        action(root,"Prevent gray-bar flash",quietStatus()+"   ›",this::quietSetup);
+        action(root,"About Pocket Orange",version()+"   ›",this::about);
+        setContentView(scroll);
+    }
+    private String quietStatus(){
+        if(EditorSession.pending(this))return "Restore AYAHome";
+        if(!EditorSession.granted(this))return "Set up";
+        return EditorSession.enabled(this)?"On":"Off";
+    }
+    private void refreshSettings(){if(settingsOpen)settings();else setup();}
     private void setup(){
+        settingsOpen=false;
         showingSetup=true;
+        EditorSession.leave(this);
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20),dp(10),dp(20),dp(14));scroll.addView(root);
-        action(root,"‹   Android setup",ready()?"Ready":"Back",this::home);
+        action(root,"‹   Android setup",ready()?"Ready":"Back",this::settings);
         label(root,"Turn on Use Pocket Orange. Leave Pocket Orange shortcut off to avoid a floating button.",14,TEXT,true)
             .setPadding(dp(4),dp(2),dp(4),dp(8));
         check(root,"Accessibility",service,"Enabled","Enable",new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         check(root,"Pocket Orange keyboard",ime,"Enabled","Enable",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
+        action(root,"Prevent gray-bar flash",quietStatus()+"   ›",this::quietSetup);
         label(root,"Enable the Pocket Orange keyboard and keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
         label(root,"To bind a combo, hold orange first, then press the second button. Use Hotkey apps to choose where the key works. Press a button or tap its label to edit it.",14,SUB,false)
             .setPadding(dp(4),dp(2),0,0);

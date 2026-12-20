@@ -15,13 +15,11 @@ final class Dashboard extends FrameLayout {
     private final Typeface bold=Typeface.DEFAULT_BOLD;
     private final Drawable logo,handheld;
     private final Status host;
-    private final Tile remap,about;
     private final Tile[] rows=new Tile[4];
-    private final View[] targets=new View[8];
-    private final String[] names={"Orange","1   Mode","2   Side","Gray bar"};
+    private final View[] targets=new View[4];
+    private final String[] names={"Orange button","Button 1 · Mode","Button 2 · Side","Gray bar"};
     private final int[][] outlines={{414,340,546,400,16},{230,151,261,243,10},
         {230,265,261,357,10},{429,124,531,158,15}};
-    private final int[][] labels={{748,353},{47,167},{47,281},{748,111}};
     private final View dimmer;
     private float scale,left,top;
     private boolean on;
@@ -39,17 +37,14 @@ final class Dashboard extends FrameLayout {
         setBackgroundColor(0xff181725);
         logo=activity.getApplicationInfo().loadIcon(activity.getPackageManager());
         handheld=activity.getDrawable(R.drawable.handheld);
-        remap=new Tile(-2,activity::toggle);
-        about=new Tile(-1,activity::about);
         for(int i=0;i<4;i++){
             int row=i;
             rows[i]=new Tile(i,()->host.openTile(selected,row));
         }
-        Tile[] header={remap,rows[3],about};
+        rows[3].setNextFocusDownId(rows[0].getId());
         for(int i=0;i<3;i++){
-            Tile tile=rows[i],top=header[i];
-            top.setNextFocusDownId(tile.getId());
-            tile.setNextFocusUpId(top.getId());
+            Tile tile=rows[i];
+            tile.setNextFocusUpId(rows[3].getId());
             tile.setNextFocusLeftId(rows[(i+2)%3].getId());
             tile.setNextFocusRightId(rows[(i+1)%3].getId());
         }
@@ -59,12 +54,11 @@ final class Dashboard extends FrameLayout {
         dimmer.setVisibility(GONE);
         rows[0].setFocusedByDefault(true);
         for(int i=0;i<targets.length;i++){
-            int index=i%4;
+            int index=i;
             View v=targets[i]=new View(activity);
             v.setContentDescription(names[index]);
             v.setOnClickListener(w->select(index));
             v.setFocusable(false);
-            if(i>=4)v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(v);
         }
         addView(dimmer);
@@ -81,7 +75,6 @@ final class Dashboard extends FrameLayout {
     }
     void showSheet(View v){
         if(sheet==null)prior=findFocus();else removeView(sheet);
-        remap.setFocusable(false);about.setFocusable(false);
         sheet=v;
         dimmer.setVisibility(VISIBLE);
         for(Tile t:rows)t.setFocusable(false);
@@ -98,7 +91,6 @@ final class Dashboard extends FrameLayout {
     boolean closeSheet(){
         if(sheet==null)return false;
         removeView(sheet);sheet=null;
-        remap.setFocusable(true);about.setFocusable(true);
         dimmer.setVisibility(GONE);
         for(Tile t:rows)t.setFocusable(true);
         if(prior!=null&&!isInTouchMode())prior.requestFocus();
@@ -106,12 +98,10 @@ final class Dashboard extends FrameLayout {
     }
     void refresh(boolean enabled,boolean ready,String key,String apps){
         on=enabled;
-        remap.update("Remapping",on?"On":"Off",0,0);
-        about.update("About","",0,0);
         if(selected==0){
             rows[0].update("Output key",key,R.drawable.tile_keyboard,0);
             rows[1].update("Hotkey apps",apps,R.drawable.tile_apps,1);
-            rows[2].update("Outside those apps",Orange.smart(host)?Orange.summary(host,0):"Smart Mode off",R.drawable.tile_home,2);
+            rows[2].update("Other apps",Orange.smart(host)?Orange.summary(host,0):"Smart Mode off",R.drawable.tile_home,2);
         }else{
             int m=Orange.mapping(host,selected);
             boolean orig=m==Orange.ORIGINAL;
@@ -124,7 +114,7 @@ final class Dashboard extends FrameLayout {
                 rows[2].update("Hold",orig?"Device default":Orange.ACTIONS[Orange.action(host,selected,true)],R.drawable.tile_clock,1);
             }
         }
-        rows[3].update("Setup",ready?"Ready":"Finish setup",R.drawable.tile_setup,ready?3:2);
+        rows[3].update("Settings",ready?"Ready":"Finish setup",R.drawable.tile_swap,0);
         invalidate();
     }
     void observe(int id,KeyEvent e){
@@ -154,13 +144,12 @@ final class Dashboard extends FrameLayout {
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
         scale=Math.min(getWidth()/960f,getHeight()/680f);
         left=(getWidth()-960*scale)/2;top=(getHeight()-680*scale)/2;
-        place(remap,381,6,248,70);place(rows[3],629,6,166,70);place(about,795,6,150,70);
-        for(int i=0;i<3;i++)place(rows[i],14+310*i,506,310,116);
+        place(rows[3],744,6,200,70);
+        for(int i=0;i<3;i++)place(rows[i],14+310*i,547,310,124);
         place(targets[0],398,325,164,97);
-        place(targets[1],217,146,65,103);
-        place(targets[2],217,259,65,103);
+        place(targets[1],166,146,120,103);
+        place(targets[2],166,259,120,103);
         place(targets[3],413,99,134,83);
-        for(int i=0;i<4;i++)place(targets[4+i],labels[i][0]-12,labels[i][1]-12,188,84);
         place(dimmer,0,0,960,680);
         if(sheet!=null)place(sheet,210,57,540,566);
     }
@@ -182,11 +171,6 @@ final class Dashboard extends FrameLayout {
     private void box(Canvas c,float x,float y,float w,float h,float radius,int color){
         c.drawRoundRect(x,y,x+w,y+h,radius,radius,paint(color));
     }
-    private void badge(Canvas c,String letter,String name,int x){
-        dot(c,x,644,14,0xffd3cdde);
-        text(c,letter,x-6,650,17,0xff211e31,true);
-        text(c,name,x+22,651,19,MUTED,false);
-    }
     private void fit(Canvas c,String s,int x,int y,int size,int width,int color,boolean heavy){
         p.setTypeface(heavy?bold:medium);p.setTextSize(size);
         float actual=size*Math.min(1f,width/Math.max(1f,p.measureText(s)));
@@ -200,41 +184,18 @@ final class Dashboard extends FrameLayout {
         handheld.setBounds(22,83,938,497);handheld.draw(c);
         for(int i=0;i<4;i++){
             int[] a=outlines[i];int radius=a[4];
-            int x=labels[i][0],y=labels[i][1];
             boolean active=i==selected;
-            int color=active?0xffffaa59:0xffb9acda;
-            if(i==0){
-                Path lead=new Path();
-                lead.moveTo(530,400);lead.lineTo(539,406);lead.lineTo(706,406);
-                lead.lineTo(729,y+30);lead.lineTo(x,y+30);
-                c.drawPath(lead,line(color,3));
-            }else if(i==3){
-                Path lead=new Path();
-                lead.moveTo(a[2],y+30);lead.lineTo(612,y+30);lead.lineTo(632,161);
-                lead.lineTo(707,161);lead.lineTo(727,y+30);lead.lineTo(x,y+30);
-                c.drawPath(lead,line(color,3));
-            }
-            else c.drawLine(x+164,y+30,a[0],y+30,line(color,3));
-            box(c,x,y,164,60,25,active?0xff5c372d:0xff28223f);
-            c.drawRoundRect(x,y,x+164,y+60,25,25,line(active?color:0xff746598,active?3:1.5f));
-            p.setTextAlign(Paint.Align.CENTER);
-            text(c,names[i],x+82,y+9+30,25,active?ORANGE:WHITE,true);
-            p.setTextAlign(Paint.Align.LEFT);
+            int color=active?0xffffaa59:0xffe6d8ff;
+            if(i==1||i==2)text(c,Integer.toString(i),188,a[1]+56,32,active?ORANGE:WHITE,true);
             if(active)c.drawRoundRect(a[0],a[1],a[2],a[3],radius,radius,line(0xff372143,10));
             if(i==pressed)c.drawRoundRect(a[0]-5,a[1]-5,a[2]+5,a[3]+5,radius,radius,paint(0x88ffb860));
             c.drawRoundRect(a[0],a[1],a[2],a[3],radius,radius,line(i==pressed?WHITE:color,active||i==pressed?4:2));
         }
-        dot(c,60,415,5,host.service?GREEN:MUTED);
-        text(c,"Button test",75,423,21,WHITE,true);
-        fit(c,result==null?(host.service?"Press or tap to edit":"Tap to edit"):result,54,454,19,185,MUTED,false);
-        c.drawLine(42,644,66,644,line(MUTED,6));c.drawLine(54,632,54,656,p);
-        text(c,"Navigate",79,651,19,MUTED,false);
-        for(int i=0;i<2;i++){
-            box(c,221+44*i,630,38,28,8,0xff39344f);
-            text(c,i==0?"L1":"R1",230+44*i,650,16,WHITE,true);
-        }
-        text(c,"Switch button",315,651,19,MUTED,false);
-        badge(c,"A","Select",754);badge(c,"B","Back",862);
+        text(c,names[selected],26,536,27,WHITE,true);
+        String hint=result!=null?result:!on?"Remapping off":!host.service?"Finish setup in Settings":"Tap a button or use L1 / R1";
+        p.setTextAlign(Paint.Align.RIGHT);
+        text(c,hint,932,535,20,MUTED,false);
+        p.setTextAlign(Paint.Align.LEFT);
         c.restore();
     }
     private final class Tile extends View {
@@ -256,38 +217,31 @@ final class Dashboard extends FrameLayout {
         }
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n){
             super.onInitializeAccessibilityNodeInfo(n);
-            n.setClassName(this==remap?"android.widget.Switch":"android.widget.Button");
-            if(this==remap){n.setCheckable(true);n.setChecked(on);}
+            n.setClassName("android.widget.Button");
         }
         @Override protected void drawableStateChanged(){super.drawableStateChanged();invalidate();}
         @Override protected void onDraw(Canvas c){
             c.save();
-            int w=index==-2?248:index==-1?150:index==3?166:310,h=index<0||index==3?70:116;
+            int w=index==3?200:310,h=index==3?70:124;
             c.scale(getWidth()/(float)w,getHeight()/(float)h);
             if(isFocused()||isPressed())c.drawRoundRect(2,2,w-2,h-2,32,32,line(0xffff9e55,3));
             c.translate(8,8);
-            if(index<0||index==3){
-                box(c,0,0,w-16,54,27,0xff302d44);
-                if(this==remap){
-                    text(c,label,22,35,21,WHITE,false);
-                    box(c,161,10,60,34,17,on?0xffff8b3b:0xff615e73);
-                    dot(c,on?203:178,27,13,0xfffff9ef);
-                }else if(index==3){
-                    icon.setBounds(17,11,49,43);icon.draw(c);
-                    text(c,label,59,35,21,WHITE,false);
-                }else{
-                    c.drawCircle(35,27,11,line(0xffd2c5f9,2.5f));
-                    c.drawLine(35,26,35,33,p);dot(c,35,21,1.6f,0xffd2c5f9);
-                    text(c,label,61,35,21,WHITE,false);
+            if(index==3){
+                box(c,0,0,w-16,54,22,0xff302d44);
+                for(int i=0;i<2;i++){
+                    c.drawLine(21,21+12*i,48,21+12*i,line(LILAC,2.5f));
+                    dot(c,29+11*i,21+12*i,4.6f,LILAC);
                 }
+                text(c,label,64,35,22,WHITE,true);
             }else{
                 paint(WHITE).setShader(panel);
-                c.drawRoundRect(0,0,294,100,24,24,p);
-                c.drawRoundRect(0,0,294,100,24,24,line(0xff403e54,1.5f));
-                box(c,13,22,56,56,17,fills[tone]);
-                icon.setBounds(23,32,59,68);icon.draw(c);
-                fit(c,label,82,42,23,199,WHITE,true);
-                fit(c,value,82,73,20,199,colors[tone],false);
+                c.drawRoundRect(0,0,294,108,24,24,p);
+                c.drawRoundRect(0,0,294,108,24,24,line(0xff403e54,1.5f));
+                box(c,13,27,53,53,17,fills[tone]);
+                icon.setBounds(22,36,57,71);icon.draw(c);
+                fit(c,label,79,45,23,183,WHITE,true);
+                fit(c,value,79,77,20,199,colors[tone],false);
+                c.drawLine(267,36,273,42,line(MUTED,2.6f));c.drawLine(273,42,267,48,p);
 
             }
             c.restore();

@@ -12,23 +12,23 @@ With Obtainium installed, tap **Add to Obtainium** above to preview an import wi
 
 ## Using the dashboard
 
-Press **Orange**, **1**, **2** or the **gray bar** while the editor is active to select a control. You can also tap the illustration or its labels, or cycle with **L1/R1**. The orange outline marks the selection. Its settings appear along the bottom. Selecting a button leaves its mapping intact.
+Press **Orange**, **1**, **2** or the **gray bar** while the editor is active to select a control. You can also tap the illustration or the side numbers, or cycle with **L1/R1**. The orange outline marks the selection. Its settings appear along the bottom. Selecting a button leaves its mapping intact.
 
-Use the D-pad to navigate the tiles, A to select and B to go back. **Remapping** in the header turns all overrides on or off. **Setup** opens the setup checks. **About** shows the version and GitHub link.
+Use the D-pad to navigate the tiles, A to select and B to go back. Open **Settings** for remapping, Android setup, gray-bar setup and About. Each tile below the handheld edits the selected control.
 
-**Button test** shows the physical press and duration. Pocket Orange suspends its own mapped actions while you edit. Test the actual shortcut in another app. The AYANEO system panel can briefly appear when you press the physical gray bar. Pocket Orange tries to dismiss it automatically in the editor. Tap **Gray bar** on screen or use **L1/R1** to avoid the flash.
+The editor shows the physical press and duration. Pocket Orange suspends its own mapped actions while you edit. Test the actual shortcut in another app. The AYANEO system panel can briefly appear when you press the physical gray bar. Pocket Orange tries to dismiss it automatically in the editor. Tap the illustrated gray bar, use **L1/R1**, or complete [gray-bar setup](#gray-bar-setup).
 
 ## Buttons
 
-With **Orange** selected, use **Output key** to pick your hotkey, **Hotkey apps** to choose where it works and **Outside those apps** to set the other actions in Smart Mode. For **1**, **2** or the **gray bar**, open **Assignment** or tap a gesture tile directly.
+With **Orange** selected, use **Output key** to pick your hotkey, **Hotkey apps** to choose where it works and **Other apps** to set the other actions in Smart Mode. For **1**, **2** or the **gray bar**, open **Assignment** or tap a gesture tile directly.
 
 * **Tap and hold** lets you choose Home, Recent Apps, Back, Notifications, Quick Settings or Disabled separately for each gesture. Select **Save actions** to apply both. Actions run on release. A hold starts at 600 ms. Recent Apps opens Android’s app switcher.
 * **Held key** assigns one output to 1, 2 or the gray bar for the duration of a press. Picking a key applies it immediately. Bind it in your emulator. Only one generated key can be held at a time. You can combine it with a physical gamepad button.
-* **Assignment → Original** returns a button to its firmware behavior. For orange, **Outside those apps → Home only** restores Home outside hotkey apps.
+* **Assignment → Original** returns a button to its firmware behavior. For orange, **Other apps → Home only** restores Home outside hotkey apps.
 
 ### Two example layouts
 
-**Orange for games and navigation** — Enable Smart Mode and select your emulators. Go to **Orange → Outside those apps** and save **Tap → Home** and **Hold → Recent Apps**. Orange remains a held key in selected apps even on long presses.
+**Orange for games and navigation** — Enable Smart Mode and select your emulators. Go to **Orange → Other apps** and save **Tap → Home** and **Hold → Recent Apps**. Orange remains a held key in selected apps even on long presses.
 
 **Dedicated hotkey everywhere** — Turn off Smart Mode in **Hotkey apps** and save. Under **1 · Mode → Assignment → Tap and hold**, save **Tap → Home** and **Hold → Recent Apps**. Leave 2 on Original for Back and choose your orange key under **Output key**.
 
@@ -65,11 +65,22 @@ The receiving app must accept the chosen input. If it lets you assign a key to a
 Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 12.
 
 1. Download the APK from Releases on your Pocket Block and open it. Approve installation if you trust the source. Existing users can install over v1 with the same signature.
-2. Open **Pocket Orange**. If the dashboard appears, open the **Setup** tile. Tap **Accessibility → Pocket Orange**. Turn on **Use Pocket Orange**. Leave **Pocket Orange shortcut** **off** to avoid a floating button on your screen. Return to the app.
+2. Open **Pocket Orange**. If the dashboard appears, open the **Settings → Android setup** screen. Tap **Accessibility → Pocket Orange**. Turn on **Use Pocket Orange**. Leave **Pocket Orange shortcut** **off** to avoid a floating button on your screen. Return to the app.
 3. Tap **Pocket Orange keyboard** and enable it in Android. Keep **Gboard** selected as the default keyboard. Android asks you to approve these services separately.
 4. In **AYANEO Handheld Settings → Controller → Custom Keys**, remove the **Short Press =** action with its × button. This prevents a duplicate Home or Ctrl tap. Leave **Short Press 2** alone. It controls the side Back button. This step also applies to v1 upgrades.
-5. Return to the dashboard and turn on **Remapping**. Hold the physical orange button to light up the illustration in **Button test**. Release it to see the duration and press count.
+5. Turn on **Settings → Remapping** and return to the dashboard. Hold the physical orange button to light up the illustration in the editor. Release it to see the duration and press count.
 6. Optionally open **Hotkey apps**, check the apps that should receive the hotkey and press **Save**. Leave other apps unchecked for Home.
+
+## Gray-bar setup
+
+The physical gray bar can flash the AYANEO panel because AYAHome also receives the press. To prevent this, open **Settings → Prevent gray-bar flash**. This step temporarily pauses AYAHome shortcuts on the dashboard. It restores them when you leave the dashboard, including when you open Settings.
+
+1. Connect to trusted Wi-Fi. Enable Developer options if needed by tapping Build number seven times in About device.
+2. Choose **Pair on this device**. Android opens Developer options. Turn on **Wireless debugging** and tap its name.
+3. Choose **Pair device with pairing code**. Enter the six digits on the Pocket Orange keypad beside Android’s dialog. The keypad appears during this setup only. The app does not read the code from the screen.
+4. After success, forget the temporary PocketOrange pairing in Android and turn off Wireless debugging. Return to **Settings → Prevent gray-bar flash** and check that it says **On**. If it says **Off**, tap it and choose **Turn on**.
+
+Only grant this if you trust the APK. The grant allows broad changes to Android secure settings. Pocket Orange uses it to temporarily remove the AYAHome button service from the enabled accessibility list and restore it. Turning the feature off stops the changes but leaves the permission granted. If interrupted, reopen Pocket Orange or re-enable AYAHome in Accessibility. Exit the editor before uninstalling or force-stopping the app.
 
 ## Bind a shortcut
 
@@ -94,7 +105,7 @@ Open **Settings → Input → Hotkeys** and select the action you want. Hold ora
 
 Android accessibility lets Pocket Orange receive window changes and filter hardware keys across apps. It checks GPIO keys 752, 753 and 754 and controller Mode 316. Other inputs pass through. The keyboard sends the chosen key through Android’s input connection. It uses the built-in controller ID when available so compatible apps can pair it with other buttons. RetroArch receives keyboard outputs through the virtual keyboard ID. Gamepad outputs use the controller ID when available.
 
-Pocket Orange switches away from Gboard only for hotkey presses. It requests Gboard again on release, app change or a 60-second safety timeout. A short tap can finish just after release. There is no network permission or keystroke log. The app saves your button assignments, output key, remapping and Smart Mode settings, and selected package names locally. It uses window changes to identify the current app. If the current app is unknown in Smart Mode, orange uses the outside-app mapping.
+Pocket Orange switches away from Gboard only for hotkey presses. It requests Gboard again on release, app change or a 60-second safety timeout. A short tap can finish just after release. The on-device pairing flow uses Android network discovery and connects to the local debugging service on 127.0.0.1. The temporary key is held in a separate setup process. The only command requests the secure settings permission for Pocket Orange itself. There is no keystroke log. The app saves your button assignments, output key, remapping and Smart Mode settings, and selected package names locally. It uses window changes to identify the current app. If the current app is unknown in Smart Mode, orange uses the outside-app mapping.
 
 ## Troubleshooting and removal
 
@@ -106,7 +117,9 @@ Pocket Orange switches away from Gboard only for hotkey presses. It requests Gbo
 
 ## Build from source
 
-Use Bash, JDK 17, zip, Android SDK Platform 34 and Build Tools 34.0.0. Set JAVA_HOME and ANDROID_HOME, then run `./build.sh`. It prompts for a local signing key password and writes `build/Pocket-Orange.apk`. Use POCKET_KEYSTORE to supply your own keystore. A locally signed build cannot update the published APK unless it uses the same signing key.
+Use Bash, curl, shasum, JDK 17, zip, unzip, Android SDK Platform 34 and Build Tools 34.0.0. Set JAVA_HOME and ANDROID_HOME, then run `./build.sh`. It prompts for a local signing key password and writes `build/Pocket-Orange.apk`. Use POCKET_KEYSTORE to supply your own keystore. A locally signed build cannot update the published APK unless it uses the same signing key.
+
+Build dependencies are pinned in [dependencies.sh](dependencies.sh). See [third-party notices](third-party/README.txt).
 
 Release signing certificate SHA-256
 
