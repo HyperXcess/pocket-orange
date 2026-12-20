@@ -95,7 +95,7 @@ public class Status extends Activity {
         label(title,"Pocket Orange",21,TEXT,true);
         label(title,"Created by HyperXcess",15,ACCENT,true);
         label(header,version(),13,SUB,false);
-        label(body,"Remap the orange button on the KONKR Pocket Block.",15,TEXT,false)
+        label(body,"Customize the controls on your KONKR Pocket Block. Remap the orange button, both side buttons and the gray bar with separate shortcuts for taps and holds. Smart Mode lets you choose where the orange button acts as a hotkey and what it does everywhere else.",15,TEXT,false)
             .setPadding(0,dp(16),0,dp(16));
         action(body,"View on GitHub","↗",()->{
             String url="https://github.com/HyperXcess/pocket-orange";

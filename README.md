@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong><a href="https://github.com/HyperXcess/pocket-orange/releases/latest">Download APK</a></strong> &nbsp; · &nbsp;
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22local.pocket.orange%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FHyperXcess%2Fpocket-orange%22%2C%22author%22%3A%22HyperXcess%22%2C%22name%22%3A%22Pocket%20Orange%22%2C%22categories%22%3A%5B%22Utilities%22%5D%2C%22additionalSettings%22%3A%22%7B%5C%22about%5C%22%3A%5C%22Remap%20the%20orange%20button%20on%20the%20KONKR%20Pocket%20Block.%5C%22%7D%22%7D">Add to Obtainium</a> &nbsp; · &nbsp;
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22local.pocket.orange%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FHyperXcess%2Fpocket-orange%22%2C%22author%22%3A%22HyperXcess%22%2C%22name%22%3A%22Pocket%20Orange%22%2C%22categories%22%3A%5B%22Utilities%22%5D%2C%22additionalSettings%22%3A%22%7B%5C%22about%5C%22%3A%5C%22Customize%20the%20controls%20on%20your%20KONKR%20Pocket%20Block.%20Remap%20the%20orange%20button%2C%20both%20side%20buttons%20and%20the%20gray%20bar%20with%20separate%20shortcuts%20for%20taps%20and%20holds.%20Smart%20Mode%20lets%20you%20choose%20where%20the%20orange%20button%20acts%20as%20a%20hotkey%20and%20what%20it%20does%20everywhere%20else.%5C%22%7D%22%7D">Add to Obtainium</a> &nbsp; · &nbsp;
   <a href="#set-up-on-the-handheld">Setup guide</a> &nbsp; · &nbsp;
   <a href="#access-and-privacy">Permissions</a>
 </p>
