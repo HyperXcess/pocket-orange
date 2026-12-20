@@ -12,21 +12,25 @@ With Obtainium installed, tap **Add to Obtainium** above to preview an import wi
 
 ## Using the dashboard
 
-Tap a control or use the D-pad to move the orange outline. Press A to select and B to go back. **Remapping** turns the output on or off. **Output key** changes the key across apps. **Android setup** opens the setup checks. **About** shows the installed version and the GitHub link.
+Tap **Orange**, **1**, **2** or the **gray bar** on the illustrated handheld. The side numbers are tappable too. Use **L1/R1** or the arrows below the drawing to switch buttons. The orange outline shows which button you’re editing. Selecting a button leaves its mapping intact.
+
+Use the D-pad to navigate the tiles, A to select and B to go back. **Remapping** in the header turns all overrides on or off. **Android setup** opens the setup checks. **About** shows the version and GitHub link.
+
+**Button test** lights up the physical control you press. Its normal action still runs, so a button mapped to Home can take you out of the dashboard.
 
 ## Buttons
 
-**Buttons** opens the controls for orange outside hotkey apps, 1 (Mode), 2, and the gray bar just below the screen. All new options are opt-in. Updates keep your output key and app list.
+With **Orange** selected, use **Output key** to pick your hotkey, **Hotkey apps** to choose where it works and **Outside those apps** to set the other actions in Smart Mode. For **1**, **2** or the **gray bar**, open **Assignment** or tap a gesture tile directly.
 
-* **Tap and hold** lets you assign Home, Recent Apps, Back, Notifications, Quick Settings or Disabled independently to each gesture. Choose both actions and select **Use tap and hold**. The action runs on release. A hold starts at 600 ms. Recent Apps opens Android’s app switcher.
-* **Use a held key instead** assigns one output to 1, 2 or the gray bar for the duration of a press. Bind it in your emulator. Only one generated key can be held at a time. You can combine it with a physical gamepad button.
-* **Reset** returns a button to its previous firmware behavior. For orange, it restores Home outside hotkey apps. Turning off **Remapping** stops all Pocket Orange actions.
+* **Tap and hold** lets you choose Home, Recent Apps, Back, Notifications, Quick Settings or Disabled separately for each gesture. Select **Save actions** to apply both. Actions run on release. A hold starts at 600 ms. Recent Apps opens Android’s app switcher.
+* **Held key** assigns one output to 1, 2 or the gray bar for the duration of a press. Picking a key applies it immediately. Bind it in your emulator. Only one generated key can be held at a time. You can combine it with a physical gamepad button.
+* **Assignment → Original** returns a button to its firmware behavior. For orange, **Outside those apps → Home only** restores Home outside hotkey apps.
 
 ### Two example layouts
 
-**Orange for games and navigation** — Enable Smart Mode and select your emulators. Go to **Buttons → Orange outside hotkey apps** and save **Tap → Home** and **Hold → Recent Apps**. Orange remains a held key in selected apps even on long presses.
+**Orange for games and navigation** — Enable Smart Mode and select your emulators. Go to **Orange → Outside those apps** and save **Tap → Home** and **Hold → Recent Apps**. Orange remains a held key in selected apps even on long presses.
 
-**Dedicated hotkey everywhere** — Turn off Smart Mode in **Hotkey apps** and save. Under **Buttons → 1 · Mode**, save **Tap → Home** and **Hold → Recent Apps**. Leave 2 on Original for Back and choose your orange key under **Output key**.
+**Dedicated hotkey everywhere** — Turn off Smart Mode in **Hotkey apps** and save. Under **1 · Mode → Assignment → Tap and hold**, save **Tap → Home** and **Hold → Recent Apps**. Leave 2 on Original for Back and choose your orange key under **Output key**.
 
 ### AYANEO shortcuts
 
@@ -39,9 +43,9 @@ Want a hotkey in games and Home in your frontend? Open **Hotkey apps**, check yo
 
 * **Selected apps** get your output key, including in menus. Hold orange to use a combination.
 * **Everywhere else** orange defaults to Android Home without switching keyboards. This opens your default launcher. If you are already there, you may see no change. This does not emulate a vendor-specific AYANEO shortcut.
-* **Clear → Save** applies your outside-app actions everywhere. To use the hotkey everywhere again, turn **Smart Mode** off and save. Switching it off keeps your list. Fresh installs and upgrades from 3.0 start with the hotkey everywhere.
+* **Clear selection → Save** applies your outside-app actions everywhere. To use the hotkey everywhere again, turn **Smart Mode** off and save. Switching it off keeps your list. Fresh installs and upgrades from 3.0 start with the hotkey everywhere.
 
-The picker lists launchable apps. The choice applies to the whole app, so select RetroArch for all of its cores. If a frontend launches a separate emulator, select that emulator. If Pocket Orange itself is unchecked in Smart Mode, pressing orange on the dashboard uses your outside-app actions. Select Pocket Orange to use **Button test**.
+The picker lists launchable apps. The choice applies to the whole app, so select RetroArch for all of its cores. If a frontend launches a separate emulator, select that emulator. If Pocket Orange itself is unchecked in Smart Mode, pressing orange on the dashboard uses your outside-app actions. To test the output key without leaving the dashboard, include Pocket Orange in your selected apps.
 
 Keep AYANEO **Short Press =** cleared in all modes. To restore the firmware action instead, turn off **Remapping** and set **Short Press =** back to **Return to Home Screen** in AYANEO Custom Keys.
 
@@ -64,7 +68,7 @@ Use Android 12 or newer with Gboard. Tested on one Pocket Block running Android 
 2. Open **Pocket Orange**. If the dashboard appears, open the **Android setup** tile. Tap **Accessibility → Pocket Orange**. Turn on **Use Pocket Orange**. Leave **Pocket Orange shortcut** **off** to avoid a floating button on your screen. Return to the app.
 3. Tap **Pocket Orange keyboard** and enable it in Android. Keep **Gboard** selected as the default keyboard. Android asks you to approve these services separately.
 4. In **AYANEO Handheld Settings → Controller → Custom Keys**, remove the **Short Press =** action with its × button. This prevents a duplicate Home or Ctrl tap. Leave **Short Press 2** alone. It controls the side Back button. This step also applies to v1 upgrades.
-5. Return to the dashboard and turn on **Remapping**. Hold the physical orange button to light up the illustration in **Button test**. Release it to see the key, duration and press count.
+5. Return to the dashboard and turn on **Remapping**. Hold the physical orange button to light up the illustration in **Button test**. Release it to see the button, duration and press count.
 6. Optionally open **Hotkey apps**, check the apps that should receive the hotkey and press **Save**. Leave other apps unchecked for Home.
 
 ## Bind a shortcut

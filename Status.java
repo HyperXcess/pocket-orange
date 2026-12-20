@@ -48,11 +48,10 @@ public class Status extends Activity {
         }
     }
     private Dashboard dashboard;
-    private int presses;
-    private boolean showingSetup,service,ime,gboard;
+    boolean service;
+    private boolean showingSetup,ime,gboard;
 
-    private String last;
-    private long pressedAt;
+
 
     private LinearLayout action(LinearLayout root,String name,String value,Runnable click){
         LinearLayout r=row(root);
@@ -73,7 +72,7 @@ public class Status extends Activity {
         try { return "v"+getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
         catch(android.content.pm.PackageManager.NameNotFoundException e){ return ""; }
     }
-    private void about(){
+    void about(){
         android.app.Dialog dialog=new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setTitle("About Pocket Orange");
@@ -108,65 +107,100 @@ public class Status extends Activity {
         dialog.show();
         dialog.getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(28)),-2);
     }
-    private void panel(android.app.Dialog dialog,LinearLayout root){
-        ScrollView scroll=new ScrollView(this);
+    private LinearLayout sheet(String heading,Runnable back,String hint){
+        LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16),dp(12),dp(16),dp(10));
+        root.setPadding(dp(8),dp(8),dp(8),dp(8));
+        action(root,"‹  "+heading,"",back);
+        if(!hint.isEmpty())label(root,hint,13,SUB,false).setPadding(dp(6),0,dp(6),dp(8));
+        return root;
+    }
+    private void present(LinearLayout root){
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(true);
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(0xff201f31);surface.setCornerRadius(dp(16));
+        scroll.setBackground(surface);scroll.setClipToOutline(true);
         scroll.addView(root);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(scroll);
-        GradientDrawable bg=new GradientDrawable();
-        bg.setColor(BG);bg.setCornerRadius(dp(18));
-        dialog.getWindow().setBackgroundDrawable(bg);
-        dialog.show();
-        dialog.getWindow().setLayout(Math.min(dp(485),getResources().getDisplayMetrics().widthPixels-dp(24)),-2);
+        dashboard.showSheet(scroll);
     }
-    private void buttons(){
-        android.app.Dialog dialog=new android.app.Dialog(this);
-        LinearLayout body=new LinearLayout(this);
-        action(body,"‹   Buttons","Done",dialog::dismiss);
-        label(body,"Tap / hold  ·  Hold for 0.6 seconds, then release.",14,SUB,false)
-            .setPadding(dp(5),0,0,dp(8));
-        for(int i=0;i<4;i++){
-            final int id=i;
-            action(body,Orange.NAMES[i],i==0&&!Orange.smart(this)?"Smart Mode off":Orange.summary(this,id),
-                ()->{dialog.dismiss();editButton(id);});
-        }
-        dialog.setOnDismissListener(d->{resetTest();refresh();});
-        panel(dialog,body);
+    private void save(int id,int kind,int tap,int hold){
+        SharedPreferences.Editor edit=Orange.prefs(this).edit().putInt("map"+id,kind);
+        if(kind==Orange.ACTION_PAIR)edit.putInt("tap"+id,tap).putInt("hold"+id,hold);
+        edit.apply();dashboard.closeSheet();refresh();
     }
-    private void editButton(int id){
-        android.app.Dialog dialog=new android.app.Dialog(this);
-        LinearLayout body=new LinearLayout(this);
-        int[] choice={Orange.action(this,id,false),Orange.action(this,id,true)};
-        java.util.function.IntConsumer save=kind->{
-            Orange.prefs(this).edit().putInt("map"+id,kind)
-                .putInt("tap"+id,choice[0]).putInt("hold"+id,choice[1]).apply();
-            dialog.dismiss();
-        };
-        action(body,"‹   "+Orange.NAMES[id],"Cancel",dialog::dismiss);
-        label(body,id==0?"Only active in Smart Mode. Selected apps keep the output key.":
-            id==2?"For Back, keep Original. Before remapping, clear Short Press 2 in AYANEO Custom Keys to avoid two actions.":
-            id==3?"Experimental · AYANEO may still open its panel alongside your action. Reset to restore the menu alone.":
-            "Choose tap and hold actions or assign one key for the full press.",14,SUB,false)
-            .setPadding(dp(5),0,0,dp(7));
-        for(int j=0;j<2;j++){
-            final int index=j;
-            String title=j==0?"Tap":"Hold";
-            LinearLayout r=action(body,title,Orange.ACTIONS[choice[j]],()->{});
-            r.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(title)
-                .setSingleChoiceItems(Orange.ACTIONS,choice[index],(d,i)->{
-                    choice[index]=i;
-                    ((TextView)r.getChildAt(1)).setText(Orange.ACTIONS[i]);
-                    d.dismiss();
-                }).show());
+    private String warning(int id){
+        if(id==2)return "Keep Original for Back. Clear Short Press 2 in AYANEO before remapping.";
+        if(id==3)return "Experimental. AYANEO may still open its panel.";
+        return "";
+    }
+    void openTile(int id,int row){
+        if(row==3){setup();return;}
+        if(id==0){
+            if(row==0)keys(0);
+            else if(row==1)pickApps();
+            else if(Orange.smart(this))pair(id,-1);
+            else{
+                LinearLayout root=sheet("Outside apps",dashboard::closeSheet,"Smart Mode is off. Orange sends the output key in every app.");
+                action(root,"Hotkey apps","›",()->{dashboard.closeSheet();pickApps();});
+                present(root);
+            }
+            return;
         }
-        action(body,"Use tap and hold","Save",()->save.accept(Orange.ACTION_PAIR));
-        if(id!=0)action(body,"Use a held key instead","Choose",()->new android.app.AlertDialog.Builder(this)
-            .setTitle("Held key").setItems(Orange.LABELS,(d,i)->save.accept(Orange.CODES[i])).show());
-        action(body,id==0?"Restore Home only":"Restore original action","Reset",()->save.accept(Orange.ORIGINAL));
-        dialog.setOnDismissListener(d->{if(!isFinishing()&&!isDestroyed())buttons();});
-        panel(dialog,body);
+        if(row==0){
+            LinearLayout root=sheet("Assignment",dashboard::closeSheet,warning(id));
+            int m=Orange.mapping(this,id);
+            action(root,"Original",m<0?"✓":"",()->save(id,Orange.ORIGINAL,0,0));
+            action(root,"Tap and hold",m==0?"✓":"›",()->pair(id,-1));
+            action(root,"Held key",m>0?"✓":"›",()->keys(id));
+            present(root);
+        }else if(Orange.mapping(this,id)>0){
+            if(row==1)keys(id);
+            else{
+                LinearLayout root=sheet("On release",dashboard::closeSheet,"The key stays down until you release this button. Choose tap and hold for separate actions.");
+                action(root,"Assignment","›",()->openTile(id,0));present(root);
+            }
+        }else pair(id,row-1);
+    }
+    private void keys(int id){
+        LinearLayout root=sheet("Output key",dashboard::closeSheet,warning(id));
+        int current=id==0?Orange.CODES[Orange.selection(this)]:Orange.mapping(this,id);
+        for(int i=0;i<Orange.CODES.length;i++){
+            int code=Orange.CODES[i];
+            action(root,Orange.LABELS[i],code==current?"✓":"",()->{
+                if(id==0){
+                    Orange.prefs(this).edit().putInt("output",code).apply();
+                    dashboard.closeSheet();refresh();
+                }else save(id,code,0,0);
+            });
+        }
+        present(root);
+    }
+    private void pair(int id,int first){
+        int[] draft={Orange.action(this,id,false),Orange.action(this,id,true)};
+        if(first<0)pairMenu(id,draft);else actions(id,draft,first);
+    }
+    private void pairMenu(int id,int[] draft){
+        String warning=warning(id);
+        LinearLayout root=sheet(id==0?"Outside apps":"Tap and hold",dashboard::closeSheet,
+            warning.isEmpty()?"Hold for 0.6 seconds, then release.":warning);
+        for(int i=0;i<2;i++){
+            int which=i;
+            action(root,i==0?"Tap":"Hold",Orange.ACTIONS[draft[i]],()->actions(id,draft,which));
+        }
+        action(root,"Save actions","✓",()->save(id,Orange.ACTION_PAIR,draft[0],draft[1]));
+        if(id==0)action(root,"Home only","Reset",()->save(id,Orange.ORIGINAL,0,0));
+        present(root);
+    }
+    private void actions(int id,int[] draft,int which){
+        LinearLayout root=sheet(which==0?"Tap":"Hold",()->pairMenu(id,draft),"");
+        for(int i=0;i<Orange.ACTIONS.length;i++){
+            int value=i;
+            action(root,Orange.ACTIONS[i],draft[which]==i?"✓":"",()->{
+                draft[which]=value;pairMenu(id,draft);
+            });
+        }
+        present(root);
     }
     private void pickApps(){
         PackageManager pm=getPackageManager();
@@ -180,106 +214,122 @@ public class Status extends Activity {
         List<String> ids=new ArrayList<>(names.keySet());
         ids.sort(Comparator.comparing((String id)->!selected.contains(id))
             .thenComparing(names::get,String.CASE_INSENSITIVE_ORDER).thenComparing(id->id));
-        String[] labels=new String[ids.size()];
-        boolean[] checked=new boolean[ids.size()];
-        for(int i=0;i<ids.size();i++){
-            String id=ids.get(i),name=names.get(id);
-            labels[i]=Collections.frequency(names.values(),name)>1?name+" ("+id+")":name;
-            checked[i]=selected.contains(id);
-        }
-        LinearLayout title=new LinearLayout(this);
-        title.setOrientation(LinearLayout.VERTICAL);
-        title.setPadding(dp(22),dp(10),dp(22),dp(6));
-        Switch smart=new Switch(this);
-        smart.setText("Smart Mode");smart.setTextSize(19);smart.setTextColor(TEXT);
-        smart.setTypeface(Typeface.DEFAULT_BOLD);smart.setMinHeight(dp(44));
-        smart.setChecked(Orange.smart(this));
-        title.addView(smart);
-        TextView summary=label(title,"",14,SUB,false);
-        String other=Orange.summary(this,0);
-        Runnable explain=()->summary.setText(!smart.isChecked()?"Hotkey in all apps. Select apps to turn on Smart Mode.":
-            selected.isEmpty()?other+" everywhere. Select apps for the hotkey.":
-            "Hotkey in "+selected.size()+(selected.size()==1?" app":" apps")+" · "+other+" elsewhere");
-        smart.setOnCheckedChangeListener((v,on)->explain.run());
-        explain.run();
-        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
-            .setCustomTitle(title)
-            .setMultiChoiceItems(labels,checked,(d,i,check)->{
-                if(check)selected.add(ids.get(i));else selected.remove(ids.get(i));
-                smart.setChecked(true);
-                explain.run();
-            })
-            .setNeutralButton("Clear",null)
-            .setNegativeButton("Cancel",null)
-            .setPositiveButton("Save",(d,i)->{
-                Orange.prefs(this).edit().putBoolean("smart",smart.isChecked())
-                    .putStringSet("apps",selected).apply();
-                resetTest();refresh();
-            }).show();
-        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v->{
-            selected.clear();
-            dialog.getListView().clearChoices();
-            dialog.getListView().invalidateViews();
-            smart.setChecked(true);
-            explain.run();
+        LinearLayout body=sheet("Hotkey apps",dashboard::closeSheet,"");
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(0xff201f31);surface.setCornerRadius(dp(16));body.setBackground(surface);
+        boolean[] smart={Orange.smart(this)};
+        LinearLayout mode=action(body,"Smart Mode","",()->{});
+        TextView state=(TextView)mode.getChildAt(1);
+        LinearLayout list=new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroller=new ScrollView(this);
+        scroller.addView(list);
+        body.addView(scroller,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout save=action(body,"Save","",()->{
+            Orange.prefs(this).edit().putBoolean("smart",smart[0]).putStringSet("apps",selected).apply();
+            dashboard.closeSheet();refresh();
         });
-        dialog.getWindow().setLayout(Math.min(dp(470),getResources().getDisplayMetrics().widthPixels-dp(24)),-1);
+        ((LinearLayout.LayoutParams)save.getLayoutParams()).topMargin=dp(5);
+        Runnable update=()->{
+            state.setText(smart[0]?"On":"Off");
+            ((TextView)save.getChildAt(1)).setText(smart[0]?selected.size()+" selected":"All apps");
+        };
+        mode.setOnClickListener(v->{smart[0]=!smart[0];update.run();});
+        update.run();
+        for(String id:ids){
+            String name=names.get(id);
+            if(Collections.frequency(names.values(),name)>1)name+=" ("+id+")";
+            LinearLayout app=action(list,name,selected.contains(id)?"✓":"",()->{});
+            TextView mark=(TextView)app.getChildAt(1);
+            mark.setTextColor(OK);
+            app.setOnClickListener(v->{
+                if(!selected.remove(id))selected.add(id);
+                smart[0]=true;
+                mark.setText(selected.contains(id)?"✓":"");
+                update.run();
+            });
+        }
+        action(list,"Clear selection","",()->{
+            selected.clear();smart[0]=true;
+            for(int i=0;i<ids.size();i++)
+                ((TextView)((LinearLayout)list.getChildAt(i)).getChildAt(1)).setText("");
+            update.run();
+        });
+        dashboard.showSheet(body);
     }
-    private void choose(){
-        new android.app.AlertDialog.Builder(this).setTitle("Output key")
-            .setSingleChoiceItems(Orange.LABELS,Orange.selection(this),(dialog,which)->{
-                Orange.prefs(this).edit().putInt("output",Orange.CODES[which]).apply();
-                dialog.dismiss();resetTest();refresh();
-            }).setNegativeButton("Cancel",null).show();
-    }
-    private void resetTest(){last=null;presses=0;pressedAt=0;}
     private boolean enabled(){return Orange.prefs(this).getBoolean("enabled",true);}
     private boolean ready(){return service&&ime&&gboard;}
-    private void refresh(){
-        dashboard.refresh(enabled(),ready(),Orange.LABELS[Orange.selection(this)],last,pressedAt!=0);
+    private String appNames(){
+        if(!Orange.smart(this))return "All apps";
+        Set<String> ids=Orange.apps(this);
+        if(ids.isEmpty())return "None";
+        if(ids.size()>2)return ids.size()+" selected";
+        List<String> names=new ArrayList<>();
+        for(String id:ids){
+            try{
+                ApplicationInfo app=getPackageManager().getApplicationInfo(id,0);
+                String name=app.loadLabel(getPackageManager()).toString();
+                if(name.startsWith("RetroArch ("))name="RetroArch";
+                names.add(name);
+            }catch(PackageManager.NameNotFoundException missing){return ids.size()+" selected";}
+        }
+        names.sort(Collections.reverseOrder(String.CASE_INSENSITIVE_ORDER));
+        String list=String.join(" + ",names);
+        return list.length()>24?ids.size()+" selected":list;
     }
-    private void toggle(){
+    void refresh(){
+        dashboard.refresh(enabled(),ready(),Orange.LABELS[Orange.selection(this)],appNames());
+    }
+    void toggle(){
         Orange.prefs(this).edit().putBoolean("enabled",!enabled()).apply();
-        resetTest();refresh();
+        refresh();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e){
-        int i=Orange.selection(this);
-        if(!showingSetup&&dashboard!=null&&e.getKeyCode()==Orange.CODES[i]&&enabled()){
-            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
-                pressedAt=e.getEventTime();
-            }else if(e.getAction()==KeyEvent.ACTION_UP&&pressedAt>0){
-                last=Orange.LABELS[i]+"   •   "+(e.getEventTime()-pressedAt)+" ms   •   #"+(++presses);
-                pressedAt=0;
-            }
-            refresh();
+        int k=e.getKeyCode();
+        if(!showingSetup&&dashboard!=null&&(k==KeyEvent.KEYCODE_BUTTON_L1||k==KeyEvent.KEYCODE_BUTTON_R1)){
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)
+                dashboard.select(dashboard.selection()+(k==KeyEvent.KEYCODE_BUTTON_L1?-1:1));
             return true;
         }
+        if(!showingSetup&&dashboard!=null&&enabled()&&k==Orange.CODES[Orange.selection(this)])return true;
         return super.dispatchKeyEvent(e);
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused&&!showingSetup)Orange.preview=dashboard;
+        else if(Orange.preview==dashboard)Orange.preview=null;
+        if(!focused&&dashboard!=null)dashboard.clearPress();
+    }
+    @Override protected void onPause(){
+        if(Orange.preview==dashboard)Orange.preview=null;
+        super.onPause();
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        dashboard=new Dashboard(this,this::about,this::buttons,this::toggle,this::choose,this::pickApps,this::setup);
+        dashboard=new Dashboard(this);
+        dashboard.select(state==null?0:state.getInt("selected"));
         readSettings();
         if(state!=null?state.getBoolean("setup"):!ready())setup();
         else home();
     }
     @Override protected void onSaveInstanceState(Bundle state){
-        state.putBoolean("setup",showingSetup);
+        state.putBoolean("setup",showingSetup);state.putInt("selected",dashboard.selection());
         super.onSaveInstanceState(state);
     }
     @Override protected void onResume(){
         super.onResume();
-        readSettings();pressedAt=0;
+        readSettings();
         if(showingSetup)setup();else refresh();
     }
     @Override public void onBackPressed(){
-        if(showingSetup)home();else super.onBackPressed();
+        if(showingSetup)home();else if(!dashboard.closeSheet())super.onBackPressed();
     }
     private void home(){
         showingSetup=false;
         setContentView(dashboard);
+        if(hasWindowFocus())Orange.preview=dashboard;
         refresh();
     }
     private void readSettings(){
@@ -292,6 +342,7 @@ public class Status extends Activity {
     }
     private void setup(){
         showingSetup=true;
+        Orange.preview=null;
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -304,7 +355,7 @@ public class Status extends Activity {
         check(root,"Default keyboard",gboard,"Gboard","Choose Gboard",new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         check(root,"AYANEO Custom Keys",true,"Open settings","",new Intent().setClassName("com.ayaneo.home","com.ayaneo.settings.ui.global.SettingMainActivity"));
         label(root,"Enable the Pocket Orange keyboard and keep Gboard selected for typing. In AYANEO, go to Controller → Custom Keys and remove Short Press = to prevent duplicate actions.",14,SUB,false).setPadding(dp(4),dp(4),dp(4),dp(8));
-        label(root,"To bind a combo, hold orange first, then press the second button. Use Hotkey apps to choose where the key works. Open Buttons to set tap and hold actions.",14,SUB,false)
+        label(root,"To bind a combo, hold orange first, then press the second button. Use Hotkey apps to choose where the key works. Select a button on the handheld to edit its actions.",14,SUB,false)
             .setPadding(dp(4),dp(2),0,0);
         setContentView(scroll);
     }

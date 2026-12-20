@@ -145,14 +145,20 @@ public class Orange extends AccessibilityService {
     }
     private final Press[] buttons={new Press(0),new Press(1),new Press(2),new Press(3)};
     private Press owner;
+    // The focused dashboard observes only the four recognized controls.
+    static Dashboard preview;
+    private boolean route(int id,KeyEvent e){
+        if(preview!=null&&preview.hasWindowFocus())preview.observe(id,e);
+        return buttons[id].handle(e);
+    }
     @Override public boolean onKeyEvent(KeyEvent e){
         int scan=e.getScanCode();
         if(scan!=316&&scan!=752&&scan!=753&&scan!=754)return false;
         InputDevice source=e.getDevice();
         if(source==null)return false;
-        if(scan==316)return "AYANEO Controller".equals(source.getName())&&buttons[1].handle(e);
+        if(scan==316)return "AYANEO Controller".equals(source.getName())&&route(1,e);
         if(!"odm:gpio_keys".equals(source.getName()))return false;
-        return buttons[scan==753?0:scan==752?2:3].handle(e);
+        return route(scan==753?0:scan==752?2:3,e);
     }
     private void endKey(KeyEvent e){
         if(!pending)return;
