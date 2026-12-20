@@ -192,7 +192,7 @@ public class Status extends Activity {
             action(root,i==0?"Tap":"Hold",Orange.ACTIONS[draft[i]],()->actions(id,draft,which));
         }
         action(root,"Save actions","✓",()->save(id,Orange.ACTION_PAIR,draft[0],draft[1]));
-        if(id==0)action(root,"Home only","Reset",()->save(id,Orange.ORIGINAL,0,0));
+        if(id==0)action(root,"Home only","Use instead",()->save(id,Orange.ORIGINAL,0,0));
         present(root);
     }
     private void actions(int id,int[] draft,int which){

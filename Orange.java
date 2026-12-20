@@ -93,7 +93,11 @@ public class Orange extends AccessibilityService {
     static final int[] GLOBALS={GLOBAL_ACTION_HOME,GLOBAL_ACTION_RECENTS,GLOBAL_ACTION_BACK,
         GLOBAL_ACTION_NOTIFICATIONS,GLOBAL_ACTION_QUICK_SETTINGS,0};
     static final int ORIGINAL=-1, ACTION_PAIR=0;
-    static int mapping(Context c,int id){return prefs(c).getInt("map"+id,ORIGINAL);}
+    static int mapping(Context c,int id){
+        // Orange reaches this route only outside hotkey apps in Smart Mode.
+        // An explicit Home only choice stores ORIGINAL and must win on upgrade.
+        return prefs(c).getInt("map"+id,id==0?ACTION_PAIR:ORIGINAL);
+    }
     static int action(Context c,int id,boolean hold){
         return prefs(c).getInt((hold?"hold":"tap")+id,id==2?2:hold?1:0);
     }

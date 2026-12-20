@@ -28,7 +28,7 @@ With **Orange** selected, use **Output key** to pick your hotkey, **Hotkey apps*
 
 ### Two example layouts
 
-**Orange for games and navigation** — Enable Smart Mode and select your emulators. Go to **Orange → Other apps** and save **Tap → Home** and **Hold → Recent Apps**. Orange remains a held key in selected apps even on long presses.
+**Orange for games and navigation** — Enable Smart Mode and select your emulators. Outside those apps, tap orange for Home or hold it for at least 0.6 seconds and release for Recent Apps. Orange remains a held key in selected apps even on long presses.
 
 **Dedicated hotkey everywhere** — Turn off Smart Mode in **Hotkey apps** and save. Under **1 · Mode → Assignment → Tap and hold**, save **Tap → Home** and **Hold → Recent Apps**. Leave 2 on Original for Back and choose your orange key under **Output key**.
 
@@ -42,7 +42,8 @@ With **Orange** selected, use **Output key** to pick your hotkey, **Hotkey apps*
 Want a hotkey in games and Home in your frontend? Open **Hotkey apps**, check your emulators or games and press **Save**. Checking an app turns on **Smart Mode**. Leave your frontend unchecked.
 
 * **Selected apps** get your output key, including in menus. Hold orange to use a combination.
-* **Everywhere else** orange defaults to Android Home without switching keyboards. This opens your default launcher. If you are already there, you may see no change. This does not emulate a vendor-specific AYANEO shortcut.
+* **Everywhere else** a tap opens **Home** by default. Hold orange for at least 0.6 seconds and release to open **Recent Apps**. Both actions run on release.
+* **Updating to 5.2.1** applies this default if you never saved an outside-app mapping. Saved choices, including **Home only**, stay in place. If a hold still opens Home, select **Orange → Other apps**, choose **Tap → Home** and **Hold → Recent Apps**, then tap **Save actions**. Test from the Android Home screen with your launcher unchecked in **Hotkey apps**.
 * **Clear selection → Save** applies your outside-app actions everywhere. To use the hotkey everywhere again, turn **Smart Mode** off and save. Switching it off keeps your list. Fresh installs and upgrades from 3.0 start with the hotkey everywhere.
 
 The picker lists launchable apps. The choice applies to the whole app, so select RetroArch for all of its cores. If a frontend launches a separate emulator, select that emulator. The editor always selects buttons, even if you previously added Pocket Orange to your hotkey apps.
